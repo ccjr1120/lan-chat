@@ -383,7 +383,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeHeadline.
   ///
   /// In en, this message translates to:
-  /// **'Share files easily between devices'**
+  /// **'Share files & messages'**
   String get homeHeadline;
 
   /// No description provided for @homeHeadlineCompact.
@@ -401,7 +401,7 @@ abstract class AppLocalizations {
   /// No description provided for @findDevicesDetail.
   ///
   /// In en, this message translates to:
-  /// **'Connect to the same Wi-Fi and choose a nearby session.'**
+  /// **'Enter an address or choose a nearby device.'**
   String get findDevicesDetail;
 
   /// No description provided for @homeDetail.
@@ -431,7 +431,7 @@ abstract class AppLocalizations {
   /// No description provided for @createSessionDetail.
   ///
   /// In en, this message translates to:
-  /// **'Let other devices connect here to share messages, images and files.'**
+  /// **'Create a session so others can join with a QR code.'**
   String get createSessionDetail;
 
   /// No description provided for @creatingSession.
@@ -473,7 +473,7 @@ abstract class AppLocalizations {
   /// No description provided for @nearbyHint.
   ///
   /// In en, this message translates to:
-  /// **'Make sure the other device has a session running on the same Wi-Fi.\nYou can also enter its address below.'**
+  /// **'Start a session on another device on the same Wi-Fi to see it here.'**
   String get nearbyHint;
 
   /// No description provided for @enterAddress.
@@ -829,6 +829,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Text and links'**
   String get textLinks;
+
+  /// No description provided for @latestMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Jump to latest messages'**
+  String get latestMessages;
 
   /// No description provided for @sessionFiles.
   ///

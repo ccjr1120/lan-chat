@@ -31,28 +31,28 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color danger;
 
   static const light = AppColors(
-    primary: Color(0xFF4F6FF0),
+    primary: Color(0xFF3453DB),
     background: Color(0xFFF7F8FA),
     surface: Color(0xFFFFFFFF),
-    selfBubble: Color(0xFFEEF2FF),
+    selfBubble: Color(0xFFE4EBFF),
     otherBubble: Color(0xFFFFFFFF),
-    textPrimary: Color(0xFF2B3544),
-    textSecondary: Color(0xFF707A8C),
-    divider: Color(0xFFEEF0F3),
+    textPrimary: Color(0xFF18243B),
+    textSecondary: Color(0xFF596881),
+    divider: Color(0xFFDFE5EF),
     success: Color(0xFF16865C),
     warning: Color(0xFF9A6700),
     danger: Color(0xFFD92D20),
   );
 
   static const dark = AppColors(
-    primary: Color(0xFF8BA4FF),
+    primary: Color(0xFFA5B8FF),
     background: Color(0xFF1A1F29),
     surface: Color(0xFF222834),
-    selfBubble: Color(0xFF2D3A5C),
+    selfBubble: Color(0xFF304369),
     otherBubble: Color(0xFF222834),
     textPrimary: Color(0xFFE6EAF2),
-    textSecondary: Color(0xFFA4AFC0),
-    divider: Color(0xFF2E3645),
+    textSecondary: Color(0xFFB4C0D3),
+    divider: Color(0xFF364155),
     success: Color(0xFF5BD4A2),
     warning: Color(0xFFF4C66A),
     danger: Color(0xFFFF8A80),
@@ -181,7 +181,7 @@ ThemeData buildAppTheme({Brightness brightness = Brightness.light}) {
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(26),
         side: BorderSide(color: colors.divider),
       ),
     ),

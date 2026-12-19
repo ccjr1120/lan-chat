@@ -15,7 +15,7 @@ App 客户端模式：连接主机 WebSocket 加入会话（含等待确认和�
 
 - `ClientSession(storage, host, port, hostName?)`，`connect()`、`retryNow()`、`dismissTransfer()`。
 - `address`、`webUrl`。
-- `ChatSession` 全部接口。`ensureLocal(file)` 会在文件不在本地时下载到 `files/<id>/<name>`，同一文件的并发请求会合并。
+- `ChatSession` 全部接口。`ensureLocal(file)` 会在文件不在本地时下载到 `files/<id>/<name>`，同一文件的并发请求会合并。读取缓存和下载完成时核对元数据中的字节数，校验通过才使用。上传按请求进度比例换算文件字节数，过期连接的上传响应不写入新会话。
 
 ## 状态机
 
@@ -29,7 +29,7 @@ connecting ──welcome──> connected
 
 - 首次连接前请求 `/api/info`，用来确认地址确实是本应用主机，并获取主机名称。
 - 每次重连都重新发送 hello。主机已同意过的设备不会再次进入 pending。
-- 聊天记录不在客户端持久化，每次 `welcome` 后由 `history` 全量覆盖，并按消息 ID 去重。
+- 聊天记录不在客户端持久化，每次 `welcome` 后由 `history` 全量覆盖，并按消息 ID 去重。消息变化时才重建只读快照，进度与设备状态更新复用快照。
 
 ## 依赖关系
 

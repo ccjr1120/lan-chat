@@ -56,12 +56,13 @@ class LanServer extends ChangeNotifier {
   final Map<String, JoinRequest> _pending = {};
 
   final List<ChatMessage> _messages = [];
+  List<ChatMessage>? _snapshot;
   final Map<String, FileMeta> _fileIndex = {};
 
   int? get port => _server?.port;
   bool get running => _server != null;
   AccessMode get accessMode => _accessMode;
-  List<ChatMessage> get messages => List.unmodifiable(_messages);
+  List<ChatMessage> get messages => _snapshot ??= List.unmodifiable(_messages);
   List<JoinRequest> get pendingRequests => _pending.values.toList()
     ..sort((a, b) => a.requestedAt.compareTo(b.requestedAt));
 
@@ -82,6 +83,7 @@ class LanServer extends ChangeNotifier {
     if (_server != null) return _server!.port;
     _indexHtml = await rootBundle.loadString('assets/web/index.html');
     final loaded = await history.load();
+    _snapshot = null;
     _messages
       ..clear()
       ..addAll(loaded);
@@ -184,46 +186,68 @@ class LanServer extends ChangeNotifier {
     required String name,
     required Stream<List<int>> source,
     void Function(int written)? onProgress,
+  }) => _storeFile(sender: host, name: name, source: source, onProgress: onProgress);
+
+  Future<ChatMessage> _storeFile({
+    required Peer sender,
+    required String name,
+    required Stream<List<int>> source,
+    String? contentType,
+    void Function(int written)? onProgress,
   }) async {
     final id = _uuid.v4();
     final safeName = FileStore.sanitizeFileName(name);
-    final placeholder = FileMeta(id: id, name: safeName, size: 0, mime: '');
-    final saved = await files.importStream(placeholder, source, onProgress: onProgress);
-    final meta = FileMeta(
-      id: id,
-      name: safeName,
-      size: await saved.length(),
-      mime: lookupMimeType(safeName) ?? 'application/octet-stream',
-    );
-    final message = ChatMessage(
-      id: _uuid.v4(),
-      kind: MessageKind.file,
-      sender: host,
-      timestamp: DateTime.now().millisecondsSinceEpoch,
-      file: meta,
-    );
-    await _publish(message);
-    return message;
+    try {
+      final saved = await files.importStream(
+        id: id,
+        name: safeName,
+        source: source,
+        onProgress: onProgress,
+      );
+      final message = ChatMessage(
+        id: _uuid.v4(),
+        kind: MessageKind.file,
+        sender: sender,
+        timestamp: DateTime.now().millisecondsSinceEpoch,
+        file: FileMeta(
+          id: id,
+          name: safeName,
+          size: await saved.length(),
+          mime: lookupMimeType(safeName) ??
+              (contentType == null || contentType.isEmpty ? 'application/octet-stream' : contentType),
+        ),
+      );
+      await _publish(message);
+      return message;
+    } catch (_) {
+      // 每次上传有独立 ID，写入或发布失败时清理本次操作的文件。
+      final dir = files.dirFor(id);
+      if (await dir.exists()) await dir.delete(recursive: true);
+      rethrow;
+    }
   }
 
   /// 清空聊天记录与已存储的文件，并通知所有客户端。
   Future<void> clearHistory() async {
+    await history.clear();
     final fileIds = _fileIndex.keys.toList();
+    _snapshot = null;
     _messages.clear();
     _fileIndex.clear();
-    await history.clear();
+    _broadcast(const WsEvent(WsEventType.history, <Object>[]));
+    notifyListeners();
     for (final id in fileIds) {
       final dir = files.dirFor(id);
       if (await dir.exists()) await dir.delete(recursive: true);
     }
-    _broadcast(const WsEvent(WsEventType.history, <Object>[]));
-    notifyListeners();
   }
 
   Future<void> _publish(ChatMessage message) async {
-    _messages.add(message);
-    if (message.file != null) _fileIndex[message.file!.id] = message.file!;
+    if (!running) throw StateError('主机已结束会话');
     await history.append(message);
+    _messages.add(message);
+    _snapshot = null;
+    if (message.file != null) _fileIndex[message.file!.id] = message.file!;
     _broadcast(WsEvent(WsEventType.message, message.toJson()));
     notifyListeners();
   }
@@ -311,8 +335,6 @@ class LanServer extends ChangeNotifier {
     final boundary = multipartBoundary(request);
     if (boundary == null) return jsonError(400, '需要 multipart/form-data');
 
-    final fileId = _uuid.v4();
-    File? part;
     try {
       // request.read() 在某些平台下运行时类型是 Stream<Uint8List>，
       // 直接 transform 会因泛型协变触发 `MimeMultipartTransformer` 类型不匹配；
@@ -323,50 +345,23 @@ class LanServer extends ChangeNotifier {
           .transform(MimeMultipartTransformer(boundary));
       await for (final p in parts) {
         final disposition = parseContentDisposition(p.headers['content-disposition']);
-        if (part != null || disposition.filename == null) {
+        if (disposition.filename == null) {
           await p.drain<void>();
           continue;
         }
         final rawName = request.url.queryParameters['name'] ??
             disposition.filename!.replaceAll('%22', '"');
-        final name = FileStore.sanitizeFileName(rawName);
-        part = await files.createPartFile(fileId);
-        final sink = part.openWrite();
-        var size = 0;
-        try {
-          await for (final chunk in p) {
-            sink.add(chunk);
-            size += chunk.length;
-          }
-          await sink.flush();
-        } finally {
-          await sink.close();
-        }
-        final partType = p.headers['content-type'];
-        final meta = FileMeta(
-          id: fileId,
-          name: name,
-          size: size,
-          mime: lookupMimeType(name) ??
-              (partType != null && partType.isNotEmpty ? partType : 'application/octet-stream'),
-        );
-        await files.commit(part, meta);
-        part = null;
-        final message = ChatMessage(
-          id: _uuid.v4(),
-          kind: MessageKind.file,
+        final message = await _storeFile(
           sender: sender,
-          timestamp: DateTime.now().millisecondsSinceEpoch,
-          file: meta,
+          name: rawName,
+          source: p,
+          contentType: p.headers['content-type'],
         );
-        await _publish(message);
         return jsonResponse(message.toJson());
       }
       return jsonError(400, '未找到文件分段');
     } catch (e) {
       debugPrint('上传失败：$e');
-      final dir = files.dirFor(fileId);
-      if (await dir.exists()) await dir.delete(recursive: true);
       return jsonError(400, '上传失败');
     }
   }
@@ -468,7 +463,10 @@ class LanServer extends ChangeNotifier {
           sender: connection.peer!,
           timestamp: DateTime.now().millisecondsSinceEpoch,
           text: text,
-        )));
+        )).catchError((Object error) {
+          debugPrint('消息保存失败：$error');
+          connection.send(const WsEvent(WsEventType.error, {'message': '服务器内部错误'}));
+        }));
       default:
         break;
     }

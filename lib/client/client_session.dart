@@ -45,6 +45,7 @@ class ClientSession extends ChatSession {
   SessionStatus _status = SessionStatus.disconnected;
   String? _statusMessage;
   final List<ChatMessage> _messages = [];
+  List<ChatMessage>? _snapshot;
   final Set<String> _messageIds = {};
   List<Peer> _peers = const [];
   final List<OutgoingTransfer> _outgoing = [];
@@ -69,6 +70,7 @@ class ClientSession extends ChatSession {
     try {
       if (_reconnectAttempts == 0) {
         final info = await _transfer.info();
+        if (_status == SessionStatus.closed) return;
         final name = info['name'];
         if (name is String && name.isNotEmpty) _title = name;
       }
@@ -148,6 +150,7 @@ class ClientSession extends ChatSession {
         _peers = event.dataList.map(Peer.fromJson).toList();
         notifyListeners();
       case WsEventType.history:
+        _snapshot = null;
         _messages.clear();
         _messageIds.clear();
         for (final json in event.dataList) {
@@ -164,7 +167,9 @@ class ClientSession extends ChatSession {
   }
 
   void _addMessage(ChatMessage message) {
-    if (_messageIds.add(message.id)) _messages.add(message);
+    if (!_messageIds.add(message.id)) return;
+    _messages.add(message);
+    _snapshot = null;
   }
 
   void _setStatus(SessionStatus status, String? message) {
@@ -192,7 +197,7 @@ class ClientSession extends ChatSession {
   String? get statusMessage => _statusMessage;
 
   @override
-  List<ChatMessage> get messages => List.unmodifiable(_messages);
+  List<ChatMessage> get messages => _snapshot ??= List.unmodifiable(_messages);
 
   @override
   List<Peer> get peers => _peers;
@@ -221,12 +226,15 @@ class ClientSession extends ChatSession {
     _outgoing.add(transfer);
     notifyListeners();
     try {
+      final token = _transfer.token;
       final message = await _transfer.upload(file, onProgress: (sent, total) {
-        if (transfer.update(sent)) notifyListeners();
+        // Dio 的总量包含 multipart 分段头，按比例换算回文件字节数。
+        final bytes = total > 0 ? (sent / total * file.size).floor() : sent;
+        if (transfer.update(bytes.clamp(0, file.size))) notifyListeners();
       });
       _outgoing.remove(transfer);
       // 主机也会通过 WS 广播该消息，按 ID 去重。
-      _addMessage(message);
+      if (_transfer.token == token) _addMessage(message);
     } catch (e) {
       transfer.error = TransferClient.describe(e);
       rethrow;
@@ -243,7 +251,8 @@ class ClientSession extends ChatSession {
   @override
   Future<String?> localPathFor(FileMeta file) async {
     final f = _storage.files.fileFor(file);
-    return await f.exists() ? f.path : null;
+    final stat = await f.stat();
+    return stat.type == FileSystemEntityType.file && stat.size == file.size ? f.path : null;
   }
 
   @override
@@ -253,20 +262,23 @@ class ClientSession extends ChatSession {
         final existing = await localPathFor(file);
         if (existing != null) return existing;
         if (_transfer.token == null) throw StateError('尚未连接到主机，无法下载');
-        final part = await _storage.files.createPartFile(file.id);
         _downloads[file.id] = 0;
         notifyListeners();
-        await _transfer.download(file, part.path, onProgress: (received, total) {
-          final size = total > 0 ? total : file.size;
-          final value = size > 0 ? (received / size).clamp(0, 1).toDouble() : 0.0;
-          final previous = _downloads[file.id] ?? 0;
-          // 进度每增长 1% 才更新并刷新界面。
-          if (value - previous >= 0.01 || value >= 1) {
-            _downloads[file.id] = value;
-            notifyListeners();
-          }
-        });
-        final saved = await _storage.files.commit(part, file);
+        final saved = await _storage.files.save(
+          id: file.id,
+          name: file.name,
+          expectedSize: file.size,
+          write: (part) => _transfer.download(file, part.path, onProgress: (received, total) {
+            final size = total > 0 ? total : file.size;
+            final value = size > 0 ? (received / size).clamp(0, 1).toDouble() : 0.0;
+            final previous = _downloads[file.id] ?? 0;
+            // 进度每增长 1% 才更新并刷新界面。
+            if (value - previous >= 0.01 || value >= 1) {
+              _downloads[file.id] = value;
+              notifyListeners();
+            }
+          }),
+        );
         return saved.path;
       } catch (e) {
         if (e is StateError) rethrow;
@@ -283,6 +295,7 @@ class ClientSession extends ChatSession {
   Future<void> close() async {
     if (_status == SessionStatus.closed) return;
     _status = SessionStatus.closed;
+    _transfer.token = null;
     _reconnectTimer?.cancel();
     await _subscription?.cancel();
     _subscription = null;

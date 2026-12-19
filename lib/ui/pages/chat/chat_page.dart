@@ -7,6 +7,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'session_files.dart';
+
 import '../../../client/client_session.dart';
 import '../../../core/models/chat_message.dart';
 import '../../../core/models/peer.dart';
@@ -42,11 +44,13 @@ class _ChatPageState extends State<ChatPage> {
   final TextEditingController _input = TextEditingController();
   final ScrollController _scroll = ScrollController();
   final FocusNode _inputFocus = FocusNode();
-  int _lastCount = 0;
+  late List<ChatMessage> _lastMessages;
+  late int _lastOutgoingCount;
+  bool _scrollScheduled = false;
+  String? _enteringMessageId;
+  final _showLatest = ValueNotifier(false);
   bool _showInvite = false;
-
-  /// 已进入过列表的消息 id，滚动重建时不重放入场动画。
-  final Set<String> _seenMessageIds = {};
+  bool _autoInvite = true;
 
   ChatSession get session => widget.session;
 
@@ -54,8 +58,11 @@ class _ChatPageState extends State<ChatPage> {
   void initState() {
     super.initState();
     session.addListener(_onSessionChanged);
-    _lastCount = session.messages.length;
-    _seenMessageIds.addAll(session.messages.map((m) => m.id));
+    _scroll.addListener(_updateScrollButton);
+    _lastMessages = session.messages;
+    _autoInvite =
+        session.isHost && session.peers.length == 1 && _lastMessages.isEmpty;
+    _lastOutgoingCount = session.outgoing.length;
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => _scrollToBottom(jump: true),
     );
@@ -68,29 +75,74 @@ class _ChatPageState extends State<ChatPage> {
     if (widget.ownsSession) session.dispose();
     _input.dispose();
     _scroll.dispose();
+    _showLatest.dispose();
     _inputFocus.dispose();
     super.dispose();
   }
 
+  void _updateScrollButton() {
+    _showLatest.value =
+        _scroll.positions.length == 1 &&
+        _scroll.position.hasContentDimensions &&
+        _scroll.position.extentAfter > 160;
+  }
+
   void _onSessionChanged() {
     if (!mounted) return;
-    // 一次到达多条（客户端加入后的 history 回填）视为历史，直接显示不逐条入场。
-    final unseen = session.messages
-        .map((m) => m.id)
-        .where((id) => !_seenMessageIds.contains(id))
-        .toList();
-    if (unseen.length > 1) _seenMessageIds.addAll(unseen);
-    final count = session.messages.length + session.outgoing.length;
-    if (count != _lastCount) {
-      _lastCount = count;
-      WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom());
+    final messages = session.messages;
+    final outgoingCount = session.outgoing.length;
+    if (_autoInvite &&
+        session.isHost &&
+        (session.peers.length > 1 ||
+            messages.isNotEmpty ||
+            outgoingCount > 0)) {
+      _autoInvite = false;
     }
+    final previous = _lastMessages;
+    final sending = outgoingCount > _lastOutgoingCount;
+    _lastOutgoingCount = outgoingCount;
+    if (identical(previous, messages) && !sending) return;
+
+    _lastMessages = messages;
+    final appended =
+        messages.length == previous.length + 1 &&
+        (previous.isEmpty ||
+            messages[previous.length - 1].id == previous.last.id);
+    if (!identical(previous, messages)) {
+      _enteringMessageId = appended ? messages.last.id : null;
+    }
+
+    // 正在阅读历史时保持位置。主动发送或已经在底部时跟随新消息。
+    final ownMessage = appended && messages.last.sender.id == session.self.id;
+    if (!sending &&
+        !ownMessage &&
+        _scroll.positions.length == 1 &&
+        _scroll.position.hasContentDimensions &&
+        _scroll.position.extentAfter > 80) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _updateScrollButton();
+      });
+      return;
+    }
+    if (_scrollScheduled) return;
+    _scrollScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _scrollScheduled = false;
+      if (mounted) {
+        _scrollToBottom(jump: previous.isEmpty && messages.length > 1);
+        _updateScrollButton();
+      }
+    });
   }
 
   void _scrollToBottom({bool jump = false}) {
-    if (!_scroll.hasClients) return;
+    if (!mounted ||
+        _scroll.positions.length != 1 ||
+        !_scroll.position.hasContentDimensions) {
+      return;
+    }
     final target = _scroll.position.maxScrollExtent;
-    if (jump) {
+    if (jump || MediaQuery.disableAnimationsOf(context)) {
       _scroll.jumpTo(target);
     } else {
       unawaited(
@@ -112,9 +164,11 @@ class _ChatPageState extends State<ChatPage> {
     final strings = context.l10n;
     final text = _input.text.trim();
     if (text.isEmpty || !_canSend) return;
+    if (_showInvite) setState(() => _showInvite = false);
     try {
+      final draft = _input.text;
       await session.sendText(text);
-      _input.clear();
+      if (mounted && _input.text == draft) _input.clear();
     } catch (e) {
       _toast(strings.sendFailed(strings.diagnostic(e.toString())));
     }
@@ -131,16 +185,21 @@ class _ChatPageState extends State<ChatPage> {
       _toast(strings.filePickerFailed(strings.diagnostic(e.toString())));
       return;
     }
+    if (mounted && picked.isNotEmpty && _showInvite) {
+      setState(() => _showInvite = false);
+    }
     for (final file in picked) {
-      final size = file.lengthSync() ?? await file.length() ?? 0;
-      final source = LocalFileSource(
-        name: file.name,
-        size: size,
-        openRead: file.readAsByteStream,
-      );
-      // 逐个发送，失败的文件保留在列表中显示错误。
+      if (!mounted || !_canSend) break;
       try {
-        await session.sendFile(source);
+        final size = file.lengthSync() ?? await file.length() ?? 0;
+        if (!mounted || !_canSend) break;
+        await session.sendFile(
+          LocalFileSource(
+            name: file.name,
+            size: size,
+            openRead: file.readAsByteStream,
+          ),
+        );
       } catch (e) {
         _toast(strings.fileSendFailed((file.name).toString()));
       }
@@ -233,16 +292,30 @@ class _ChatPageState extends State<ChatPage> {
       builder: (context, _) {
         final s = session;
         final host = s is HostSession ? s : null;
+        final inviting =
+            host != null &&
+            (_showInvite ||
+                (_autoInvite &&
+                    host.peers.length == 1 &&
+                    s.messages.isEmpty &&
+                    s.outgoing.isEmpty));
         return PopScope(
           // 主机离开聊天页即结束会话；有其他设备在线时先确认。
-          canPop: host == null || host.peers.length <= 1,
+          canPop: !_showInvite && (host == null || host.peers.length <= 1),
           onPopInvokedWithResult: (didPop, _) async {
             if (didPop || host == null) return;
+            if (_showInvite) {
+              setState(() => _showInvite = false);
+              return;
+            }
             final ok = await _confirmEndSession(host);
             if (ok && mounted) Navigator.of(this.context).pop();
           },
           child: Scaffold(
             appBar: AppBar(
+              toolbarHeight: 68,
+              titleSpacing: 0,
+              backgroundColor: AppColors.of(context).surface,
               title: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -250,65 +323,121 @@ class _ChatPageState extends State<ChatPage> {
                     s.isHost ? context.l10n.mySession : s.title,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  Text(
-                    _subtitle(s),
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppColors.of(context).textSecondary,
-                    ),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.circle,
+                        size: 8,
+                        color: _canSend
+                            ? AppColors.of(context).success
+                            : AppColors.of(context).warning,
+                      ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          _subtitle(s),
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.of(context).textSecondary,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
               actions: [
                 _PeersMenu(session: s),
+                IconButton(
+                  icon: const Icon(LucideIcons.folder, size: 21),
+                  tooltip: context.l10n.sessionFiles,
+                  onPressed: () => showModalBottomSheet<void>(
+                    context: context,
+                    showDragHandle: true,
+                    useSafeArea: true,
+                    isScrollControlled: true,
+                    builder: (_) => SessionFiles(
+                      session: s,
+                      onOpen: _openFile,
+                      onShare: _shareFile,
+                    ),
+                  ),
+                ),
                 if (host != null)
                   IconButton(
-                    tooltip: _showInvite
+                    tooltip: inviting
                         ? context.l10n.hideInvitePanel
                         : context.l10n.showInvitePanel,
                     icon: const Icon(LucideIcons.qrCode),
-                    isSelected: _showInvite,
+                    isSelected: inviting,
                     onPressed: () {
                       FocusManager.instance.primaryFocus?.unfocus();
-                      setState(() => _showInvite = !_showInvite);
+                      setState(() {
+                        _autoInvite = false;
+                        _showInvite = !inviting;
+                      });
                     },
                   ),
               ],
             ),
-            body: Stack(
-              fit: StackFit.expand,
+            body: Column(
               children: [
-                Column(
-                  children: [
-                    _StatusBanner(session: s),
-                    Expanded(
-                      child: WorkspaceBackground(
-                        child: Center(
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 880),
-                            child: AnimatedSwitcher(
-                              duration: AppMotion.durationOf(context),
-                              switchInCurve: AppMotion.curve,
-                              switchOutCurve: AppMotion.curve,
-                              child: KeyedSubtree(
-                                key: ValueKey(_bodyStateKey(s)),
-                                child: _buildBody(s),
+                _StatusBanner(session: s),
+                Expanded(
+                  child: WorkspaceBackground(
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 880),
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            Visibility(
+                              visible: !inviting,
+                              maintainState: true,
+                              child: AnimatedSwitcher(
+                                duration: AppMotion.durationOf(context),
+                                switchInCurve: AppMotion.curve,
+                                switchOutCurve: AppMotion.curve,
+                                child: KeyedSubtree(
+                                  key: ValueKey(_bodyStateKey(s)),
+                                  child: _buildBody(s),
+                                ),
                               ),
                             ),
-                          ),
+                            if (inviting) _InvitePanel(session: host),
+                            if (!inviting && s.messages.isNotEmpty)
+                              Positioned(
+                                bottom: 10,
+                                right: 18,
+                                child: ValueListenableBuilder<bool>(
+                                  valueListenable: _showLatest,
+                                  builder: (context, visible, _) => visible
+                                      ? IconButton.filled(
+                                          tooltip: context.l10n.latestMessages,
+                                          icon: const Icon(
+                                            LucideIcons.arrowDown,
+                                            size: 20,
+                                          ),
+                                          onPressed: () =>
+                                              _scrollToBottom(jump: true),
+                                        )
+                                      : const SizedBox.shrink(),
+                                ),
+                              ),
+                          ],
                         ),
                       ),
                     ),
-                    _Composer(
-                      controller: _input,
-                      focusNode: _inputFocus,
-                      enabled: _canSend,
-                      onSend: _sendText,
-                      onAttach: _pickAndSendFiles,
-                    ),
-                  ],
+                  ),
                 ),
-                if (host != null && _showInvite) _InvitePanel(session: host),
+                _Composer(
+                  controller: _input,
+                  focusNode: _inputFocus,
+                  enabled: _canSend,
+                  onSend: _sendText,
+                  onAttach: _pickAndSendFiles,
+                ),
               ],
             ),
           ),
@@ -375,27 +504,18 @@ class _ChatPageState extends State<ChatPage> {
     if (messages.isEmpty && outgoing.isEmpty) {
       return _CenteredState(
         icon: LucideIcons.messagesSquare,
-        art: const Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            FeatureIcon(icon: LucideIcons.messageCircle, size: 36),
-            SizedBox(width: 12),
-            MascotLoader(anim: MascotAnim.sleep, size: 96),
-            SizedBox(width: 12),
-            FeatureIcon(icon: LucideIcons.fileUp, size: 36),
-          ],
-        ),
-        subtleTitle: s.isHost && s.status == SessionStatus.connected,
-        title: s.status == SessionStatus.connected
-            ? (s.isHost
-                  ? context.l10n.inviteFirstFile
-                  : context.l10n.sharingHint)
+        art: const MascotLoader(anim: MascotAnim.sleep, size: 96),
+        title: _canSend
+            ? context.l10n.startSharing
             : context.l10n.preparingSession,
-        detail: s.status == SessionStatus.connected
-            ? null
-            : (s.isHost
-                  ? context.l10n.inviteFirstFile
-                  : context.l10n.sharingHint),
+        detail: _canSend ? context.l10n.sharingHint : null,
+        action: _canSend
+            ? FilledButton.icon(
+                onPressed: _pickAndSendFiles,
+                icon: const Icon(LucideIcons.paperclip, size: 18),
+                label: Text(context.l10n.chooseFileToSend),
+              )
+            : null,
       );
     }
     return ListView.builder(
@@ -423,8 +543,9 @@ class _ChatPageState extends State<ChatPage> {
         final separated =
             previous == null ||
             message.timestamp - previous.timestamp > 5 * 60 * 1000;
-        // 仅新到达的消息播放入场动画；add 返回 true 表示首次出现。
-        final animateEntrance = _seenMessageIds.add(message.id);
+        // 仅单条追加消息首次构建时播放，历史回填和滚动重建不重播。
+        final animateEntrance = message.id == _enteringMessageId;
+        if (animateEntrance) _enteringMessageId = null;
         return Column(
           children: [
             if (separated)
@@ -563,7 +684,7 @@ class _Composer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.of(context).surface,
+      color: AppColors.of(context).background,
       child: SafeArea(
         top: false,
         child: Center(
@@ -580,8 +701,15 @@ class _Composer extends StatelessWidget {
                     duration: AppMotion.durationOf(context),
                     curve: AppMotion.curve,
                     decoration: BoxDecoration(
-                      color: colors.background,
-                      borderRadius: BorderRadius.circular(16),
+                      color: colors.surface,
+                      boxShadow: [
+                        BoxShadow(
+                          color: colors.textPrimary.withValues(alpha: .05),
+                          blurRadius: 18,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                      borderRadius: BorderRadius.circular(20),
                       border: Border.all(
                         color: focused ? colors.primary : colors.divider,
                         width: focused ? 1.5 : 1,
@@ -593,6 +721,7 @@ class _Composer extends StatelessWidget {
                       children: [
                         IconButton(
                           tooltip: context.l10n.sendFile,
+                          color: colors.primary,
                           icon: const Icon(LucideIcons.paperclip, size: 22),
                           onPressed: enabled ? onAttach : null,
                         ),
@@ -671,10 +800,8 @@ class _CenteredState extends StatelessWidget {
     required this.detail,
     this.art,
     this.action,
-    this.subtleTitle = false,
   });
 
-  final bool subtleTitle;
   final IconData icon;
   final String title;
   final String? detail;
@@ -686,8 +813,8 @@ class _CenteredState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -711,16 +838,7 @@ class _CenteredState extends StatelessWidget {
               child: Text(
                 title,
                 textAlign: TextAlign.center,
-                style:
-                    (subtleTitle
-                            ? Theme.of(context).textTheme.bodyMedium
-                            : Theme.of(context).textTheme.titleMedium)
-                        ?.copyWith(
-                          height: 1.7,
-                          color: subtleTitle
-                              ? AppColors.of(context).textSecondary
-                              : null,
-                        ),
+                style: Theme.of(context).textTheme.titleLarge,
               ),
             ),
             if (detail != null) ...[
@@ -802,7 +920,7 @@ class _PeersMenu extends StatelessWidget {
   }
 }
 
-/// 覆盖聊天主体的连接信息面板，顶部按钮保持可用。
+/// 覆盖消息区，保留顶栏和输入框。
 class _InvitePanel extends StatelessWidget {
   const _InvitePanel({required this.session});
   final HostSession session;

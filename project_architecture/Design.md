@@ -20,7 +20,7 @@
 | 文件 | file_picker 13.1.0、path_provider 2.1.6、open_filex 4.7.0、share_plus 13.3.1、mime 2.1.0 |
 | 本地化 | flutter_localizations（随 Flutter SDK 锁定）、intl 0.20.3；ARB + Flutter gen-l10n |
 | 其他 | qr_flutter 4.1.0、uuid 4.6.0、path 1.9.1 |
-| 图标 | App：lucide_icons_flutter 3.1.24；网页：lucide-static 1.54.0 的 5 个内联 SVG（保留上游许可） |
+| 图标 | App：lucide_icons_flutter 3.1.24；网页：lucide-static 1.54.0 和自绘内联 SVG（保留上游许可） |
 | 网页端 | 原生 HTML/CSS/JS 单文件，主机从 rootBundle 读取托管 |
 
 ## 整体结构
@@ -128,13 +128,25 @@ token 通过 `?token=` 或 `Authorization: Bearer` 传递。它只在对应 WS �
 
 ## App 主题、系统标题与精简界面
 
-App 在 `lib/app.dart` 配置浅色 / 深色 ThemeData。右上角共享设置菜单（SettingsMenu）提供主题（跟随系统 / 浅色 / 深色）、界面语言（跟随系统 / 简体中文 / English）与设备名称（菜单内联输入，回车保存，下次开启或加入会话时生效）三组设置，主题与语言初始均跟随系统。选项通过 SettingsStore 的 `themeMode`、`locale`、`deviceName` 持久化，旧设置文件缺失字段时回退为 system；MaterialApp（themeMode、locale）与 AppPreferences 监听设置更新。`lib/ui/theme.dart` 的 AppColors ThemeExtension 提供语义配色，全部为纯色：浅色主色 `#4F6FF0`、分隔线 `#EEF0F3`、正文 `#2B3544`；深色背景 `#1A1F29`、surface `#222834`、分隔线 `#2E3645`。没有渐变、光晕和卡片阴影，自己发送的气泡为 selfBubble 浅底 + 正文色文字。网页 CSS 变量与之逐一一致，默认通过 prefers-color-scheme 跟随浏览器，头部设置菜单可固定浅色 / 深色（`<html data-theme>`）。
+App 在 `lib/app.dart` 配置 Material 3 明暗主题。SettingsMenu 提供设备名称、主题和界面语言设置。设备名在下次创建或加入会话时生效，主题与语言默认跟随系统，选择经 SettingsStore 保存。AppColors 与网页 CSS 变量统一主色、正文、分隔线与消息气泡配色，网页可以通过设置菜单覆盖系统主题。
 
-App 只有两个页面：首页与聊天页。首页直接显示创建会话按钮和连接地址输入框，不展示附近会话列表；每次创建主机会话前将旧聊天记录归档，新会话从空记录开始，原有文件保留。主机离开聊天页即结束会话，仅当有其他设备在线时才弹结束确认。聊天页主机通过右上角连接信息按钮切换二维码、地址和加入确认设置，默认隐藏，展开时覆盖整个聊天主体，不改变聊天布局。在线设备通过顶栏下拉菜单查看；设置菜单首先显示设备名称。
+App 包含首页和聊天页。首页允许直接创建、手动输入地址或通过 mDNS 点选附近会话。创建时归档旧记录，新会话从空记录开始，保留原有文件。主机首次进入时自动展示二维码，其他设备加入或本机发起分享后收起，顶栏可以再次打开。聊天页与内置网页均能查看会话文件、返回最新消息。主机离开时结束会话，有其他设备在线时先确认。
 
-首页与聊天页共享 WorkspaceBackground（background 纯色底），macOS 标题栏背景色与之保持一致。macOS 首页在所有窗口宽度均使用原生产品标题，不显示重复 AppBar；页面右上保留设置菜单。MainFlutterWindow 通过 `lanchat/window` MethodChannel 的 `setStyle` 接收本地化产品名与 themeMode，原生标题栏透明并与 Flutter 背景一致；system 时继承系统 appearance，light / dark 时设置对应 NSAppearance。原生窗口按钮与标题区域保留。
+首页与聊天页共享 WorkspaceBackground。首页使用统一的品牌和设备栏，宽屏双列，窄屏单列。macOS 保留原生窗口标题与按钮，`lanchat/window` 的 `setStyle` 同步本地化产品名和窗口主题。
 
-App 微动效统一为 200ms easeOutCubic，集中在 `lib/ui/widgets/motion.dart`（AppMotion 常量、FadeSlideIn 入场），不新增依赖；主题切换为 250ms 淡入淡出（MaterialApp themeAnimationDuration/Curve）。主操作按钮使用主题 FilledButton 纯色样式。
+App 微动效统一为 200ms easeOutCubic，集中在 `lib/ui/widgets/motion.dart`（AppMotion 常量、FadeSlideIn 入场），不新增依赖；主题切换为 250ms 淡入淡出（MaterialApp themeAnimationDuration/Curve）。首页创建区使用本地矢量插画和白色主按钮。
+
+## 会话与文件数据流
+
+```
+附近发现 / 手动地址 → ClientSession → 主机 /ws → 会话历史与在线设备
+主机本地文件 / HTTP 上传 → FileStore 分块写入 → 同目录改名
+文字 / 已保存文件 → history.jsonl 串行写入 → 消息快照与文件索引 → 广播
+App / 网页 → 当前已同步消息 → 会话文件列表 → 按需打开或下载
+App 下载 → 独立临时文件 → 核对字节数 → 改名 → 打开或分享
+```
+
+传输进度与消息快照分别更新。主机在记录写入成功后才发布，写入失败不阻断下一条。网页按行更新消息和上传进度，历史同步与语言切换时重建列表。HTTP 与 WebSocket 事件、鉴权和协议版本保持不变。
 
 ## 吉祥物与加载动画
 
@@ -146,7 +158,7 @@ App 微动效统一为 200ms easeOutCubic，集中在 `lib/ui/widgets/motion.dar
 | B | 首页「创建会话」按钮内 18px mini | — |
 | C | 文件下载与发送进度（真实进度） | 上传进度（真实 sent/size）；下载走浏览器原生下载，无进度来源 |
 | D | 聊天页空态 | 消息列表空态 |
-| 品牌 | 首页 AppBar 标题旁（macOS 为正文标题旁） | favicon（运行时生成的 data URI）、头部标题旁 logo |
+| 品牌 | 首页设备栏 | favicon（运行时生成的 data URI）、头部标题旁 logo |
 
 减少动态效果（App `disableAnimations`、网页 `prefers-reduced-motion`）时 A/B/D 显示静态帧，C 仍跟随真实进度；不可见时不绘制（App 由 TickerMode 停止，网页 rAF 循环只画可见画布，无可见画布即停止）。
 

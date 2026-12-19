@@ -4,9 +4,9 @@
 
 Share text, images, and files between Android devices, Macs, Windows PCs, and browsers on the same Wi-Fi network or personal hotspot. No account or external server is required.
 
-One device hosts a session; others join using its address or QR code. Chat history and received files are stored on the host.
+One device hosts a session. Other devices can choose it from the nearby list, enter its address, or scan its QR code. Chat history and received files are stored on the host.
 
-## Preview
+## Preview (v1.0.1)
 
 <img src="docs/screenshots/macos-home-en.png" alt="macOS home screen" width="720">
 
@@ -15,24 +15,25 @@ One device hosts a session; others join using its address or QR code. Chat histo
 ## Get started
 
 1. Connect the devices to the same local network, or connect them to the host's hotspot.
-2. Open the app on an Android device, Mac, or Windows PC and select **Create session**.
-3. In the chat, select the QR code icon in the upper right to show the connection address and QR code.
-4. On another device, enter the address on the app's home screen, scan the QR code, or open the address in a browser.
+2. Open the app on an Android device, Mac, or Windows PC and select **Create a session**.
+3. The host shows a QR code and connection address automatically.
+4. On another device, select the host under **Nearby sessions** or enter its address. You can also scan the QR code or open the address in a browser.
 5. Once connected, send messages and files.
 
 Each new session starts with an empty chat. Previous history is archived locally on the host, and previously received files are kept.
 
 ## Invite and connect
 
-The host can use the QR code button in the chat header to show connection information and the **Require approval for new devices** switch. Select the button again to hide the information.
+The initial invitation closes when another device joins. Use the QR button in the chat header to show the code again, copy the address, or change **Require my approval**.
 
 When approval is enabled, new devices must wait for the host to accept them. When it is disabled, devices on the network that can reach the address can join directly. A device already approved during the current session can reconnect without another approval.
 
-After switching networks or enabling a hotspot, select **Refresh addresses** in the connection information. Use the address and port shown on the screen.
+After switching networks or enabling a hotspot, select the refresh icon in the invitation panel. Use the address and port shown on the screen.
 
 ## Messages and files
 
 - Type a message or select the attachment button to choose files.
+- Select the folder icon to see synced files, newest first. When reading older messages, use the down arrow to jump to the latest message.
 - Select a received file to open it, or use its share button to send it to another app.
 - In a browser, you can also drag in files or paste screenshots. Press Enter to send text or Shift+Enter for a new line.
 - If a transfer is interrupted, send the file again.

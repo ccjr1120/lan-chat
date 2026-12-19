@@ -11,7 +11,7 @@
 | `lib/storage/app_storage.dart` | `AppStorage.open()`：解析目录，创建三个 store（启动时调用一次） |
 | `lib/storage/settings_store.dart` | `SettingsStore`（ChangeNotifier）：`deviceId`（首次生成 UUID）、`deviceName`（默认：iPhone/Android-XXXX，macOS 取主机名，Windows 取 `COMPUTERNAME`）、`accessMode`、`themeMode`、`locale` → `settings.json` |
 | `lib/storage/history_store.dart` | `HistoryStore`：`history.jsonl`，每行一条 `ChatMessage`，只追加，写入串行化，坏行跳过 |
-| `lib/storage/file_store.dart` | `FileStore`：`files/<fileId>/<fileName>`，先写 `.part` 再 `commit` 改名；文件 ID 和文件名经过清洗，防止路径穿越 |
+| `lib/storage/file_store.dart` | `FileStore`：`files/<fileId>/<fileName>`，每次传输写入独立的 `.<uuid>.part`，成功后改名；文件 ID 和文件名经过清洗，防止路径穿越 |
 
 ## 存储位置
 
@@ -25,7 +25,9 @@
 
 - `SettingsStore.setDeviceName()`、`setAccessMode()`、`setThemeMode(String)`。
 - `HistoryStore.load({limit})`、`append()`、`archive()`、`clear()`。
-- `FileStore.fileFor(meta)`、`dirFor(id)`、`createPartFile(id)`、`commit(part, meta)`、`importStream(meta, stream)`，以及 `sanitizeId` / `sanitizeFileName`。
+- `FileStore.fileFor(meta)`、`dirFor(id)`、`save(id, name, write, expectedSize?)`、`importStream(id, name, source, onProgress?)`，以及 `sanitizeId` / `sanitizeFileName`。
+
+`FileStore.importStream` 等待每个数据块写入完成再读取下一块。下载调用 `save` 提供预期大小，写入或校验失败时清理本次临时文件。HistoryStore 的串行队列独立处理每个操作的错误，调用者得到异常，后续操作仍可执行。
 
 ## 依赖关系
 

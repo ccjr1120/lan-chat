@@ -170,7 +170,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get renameDevice => 'Rename device';
 
   @override
-  String get homeHeadline => 'Share files easily between devices';
+  String get homeHeadline => 'Share files & messages';
 
   @override
   String get homeHeadlineCompact => 'Share files easily\nbetween devices';
@@ -179,8 +179,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sessionReady => 'Your session is ready';
 
   @override
-  String get findDevicesDetail =>
-      'Connect to the same Wi-Fi and choose a nearby session.';
+  String get findDevicesDetail => 'Enter an address or choose a nearby device.';
 
   @override
   String get homeDetail =>
@@ -198,7 +197,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get createSessionDetail =>
-      'Let other devices connect here to share messages, images and files.';
+      'Create a session so others can join with a QR code.';
 
   @override
   String get creatingSession => 'Creating…';
@@ -228,7 +227,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get nearbyHint =>
-      'Make sure the other device has a session running on the same Wi-Fi.\nYou can also enter its address below.';
+      'Start a session on another device on the same Wi-Fi to see it here.';
 
   @override
   String get enterAddress => 'Enter a session address';
@@ -446,6 +445,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get textLinks => 'Text and links';
+
+  @override
+  String get latestMessages => 'Jump to latest messages';
 
   @override
   String get sessionFiles => 'Session files';

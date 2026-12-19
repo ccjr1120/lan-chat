@@ -13,10 +13,10 @@
 <style>
   /* AppColors in lib/ui/theme.dart; all assets are bundled for offline use. */
   :root {
-    --primary:#4F6FF0; --primary-hover:#3F5EDC;
-    --bg:#F7F8FA; --surface:#FFFFFF; --text:#2B3544;
-    --text2:#707A8C; --divider:#EEF0F3; --success:#16865C; --warning:#9A6700; --danger:#D92D20;
-    --self:#EEF2FF; --self-border:#E0E7FF; --on-primary:#FFFFFF;
+    --primary:#3453DB; --primary-hover:#283FB7;
+    --bg:#F7F8FA; --surface:#FFFFFF; --text:#18243B;
+    --text2:#596881; --divider:#DFE5EF; --success:#16865C; --warning:#9A6700; --danger:#D92D20;
+    --self:#E4EBFF; --self-border:#E0E7FF; --on-primary:#FFFFFF;
     --warning-bg:#FFF7E6; --drop-bg:rgba(238,242,255,.96); --toast-text:#FFFFFF;
     /* 主栏统一水平边距：头部、横幅、消息列表与输入栏共用，内容列最大 880 居中，左右边缘逐一对齐。 */
     --content:880px; --gutter:max(28px,calc((100% - var(--content))/2)); --header-h:72px;
@@ -28,19 +28,19 @@
   :root[data-theme=light] { color-scheme:light; }
   @media (prefers-color-scheme:dark) {
     :root:not([data-theme=light]) {
-      --primary:#8BA4FF; --primary-hover:#A7B9FF;
+      --primary:#A5B8FF; --primary-hover:#A7B9FF;
       --bg:#1A1F29; --surface:#222834; --text:#E6EAF2;
-      --text2:#A4AFC0; --divider:#2E3645; --success:#5BD4A2; --warning:#F4C66A; --danger:#FF8A80;
-      --self:#2D3A5C; --self-border:#3C486C; --on-primary:#1A1F29;
+      --text2:#B4C0D3; --divider:#364155; --success:#5BD4A2; --warning:#F4C66A; --danger:#FF8A80;
+      --self:#304369; --self-border:#3C486C; --on-primary:#1A1F29;
       --warning-bg:#2D291F; --drop-bg:rgba(45,58,92,.96); --toast-text:#1A1F29;
       --card-hover-shadow:rgba(0,0,0,.35); --menu-shadow:0 8px 24px -12px rgba(0,0,0,.4);
     }
   }
   :root[data-theme=dark] {
-    --primary:#8BA4FF; --primary-hover:#A7B9FF;
+    --primary:#A5B8FF; --primary-hover:#A7B9FF;
     --bg:#1A1F29; --surface:#222834; --text:#E6EAF2;
-    --text2:#A4AFC0; --divider:#2E3645; --success:#5BD4A2; --warning:#F4C66A; --danger:#FF8A80;
-    --self:#2D3A5C; --self-border:#3C486C; --on-primary:#1A1F29;
+    --text2:#B4C0D3; --divider:#364155; --success:#5BD4A2; --warning:#F4C66A; --danger:#FF8A80;
+    --self:#304369; --self-border:#3C486C; --on-primary:#1A1F29;
     --warning-bg:#2D291F; --drop-bg:rgba(45,58,92,.96); --toast-text:#1A1F29;
     --card-hover-shadow:rgba(0,0,0,.35); --menu-shadow:0 8px 24px -12px rgba(0,0,0,.4);
     color-scheme:dark;
@@ -48,7 +48,7 @@
   * { box-sizing:border-box; }
   [hidden] { display:none !important; }
   html,body { height:100%; margin:0; overflow-x:hidden; }
-  body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  body { height:100dvh; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
     color:var(--text); font-size:15px; line-height:1.6; background:var(--bg);
     display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:var(--header-h) auto minmax(0,1fr) auto; }
   body,header,footer,#peers,.bubble,#overlay .card,#banner,#toast,.file .icon { transition:background-color .25s ease,border-color .25s ease,color .25s ease; }
@@ -83,8 +83,8 @@
   #peers li small { color:var(--text2); display:block; font-size:12px; font-weight:400; margin-top:2px; }
   .msg { display:flex; flex-direction:column; align-items:flex-start; padding:6px 0; }
   .msg.self { align-items:flex-end; }
-  /* 入场动画只作用于列表末条：renderAll 会整体重建 DOM，避免进度刷新时全部重播。 */
-  #list > .msg:last-child:not(:has(.upload .mascot)) { animation:msg-in .2s var(--ease); }
+  /* 仅实时追加的消息播放入场动画。 */
+  #list > .msg.incoming { animation:msg-in .2s var(--ease); }
   @keyframes msg-in { from { opacity:0; transform:translateY(8px); } }
   .meta { font-size:12px; color:var(--text2); padding:0 4px 6px; max-width:100%; overflow-wrap:anywhere; }
   .time-divider { text-align:center; font-size:12px; color:var(--text2); padding:16px 0; }
@@ -103,8 +103,8 @@
   .msg.self .upload.err { border-color:var(--danger); }
   .upload .status { color:var(--text2); font-size:12px; margin-top:6px; }
   .upload.err .status { color:var(--danger); }
-  footer { grid-column:1; grid-row:4; background:var(--surface); border-top:1px solid var(--divider); padding:16px var(--gutter); padding-bottom:calc(14px + env(safe-area-inset-bottom)); }
-  .composer { display:flex; align-items:flex-end; gap:4px; padding:6px; background:var(--bg); border:1px solid var(--divider); border-radius:16px;
+  footer { grid-column:1; grid-row:4; background:var(--bg); padding:16px var(--gutter); padding-bottom:calc(14px + env(safe-area-inset-bottom)); }
+  .composer { display:flex; align-items:flex-end; gap:4px; padding:6px; background:var(--surface); border:1px solid var(--divider); border-radius:20px; box-shadow:0 4px 18px rgba(25,40,65,.05);
     transition:background-color .25s ease,border-color .2s var(--ease),box-shadow .2s var(--ease); }
   .composer:focus-within { border-color:var(--primary); box-shadow:0 0 0 3px var(--self); }
   textarea { flex:1; min-width:0; resize:none; border:0; background:transparent; padding:11px 8px; max-height:140px; color:var(--text); line-height:1.5; }
@@ -112,6 +112,7 @@
   textarea:focus-visible { outline:none; }
   .icon-btn { width:44px; height:44px; display:grid; place-items:center; border:0; border-radius:12px; flex:none; background:transparent; color:var(--text2);
     transition:background-color .2s var(--ease),color .2s var(--ease),box-shadow .2s var(--ease),transform .2s var(--ease),filter .2s var(--ease); }
+  #attachBtn { color:var(--primary); }
   .icon-btn.send { background:var(--primary); color:var(--on-primary); }
   /* hover 仅在支持悬停的指针设备上生效，避免触屏点按后粘滞。 */
   @media (hover:hover) {
@@ -167,9 +168,25 @@
   @media (min-width:900px) { #peers { right:calc(var(--gutter) + 56px); } }
   .segmented label:has(input:focus-visible) { outline:2px solid var(--primary); outline-offset:1px; }
   @media (hover:hover) { .segmented label:hover:not(:has(input:checked)) { color:var(--text); } }
+  #latest { grid-row:3; grid-column:1; align-self:end; justify-self:end; position:relative; margin:0 var(--gutter) 10px; border-radius:50%; background:var(--primary); color:var(--on-primary); box-shadow:var(--menu-shadow); }
+  .empty .btn { margin-top:22px; padding:12px 22px; font-size:15px; font-weight:600; border-radius:14px; }
+  #filesDialog { width:min(480px,94vw); padding:0; color:var(--text); background:var(--surface); border:1px solid var(--divider); border-radius:24px; box-shadow:var(--menu-shadow); }
+  #filesDialog[open] { animation:dialog-in .2s var(--ease); }
+  #filesDialog::backdrop { background:rgba(8,18,42,.36); }
+  #filesDialog form { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:12px 12px 12px 22px; border-bottom:1px solid var(--divider); }
+  #filesDialog h2 { margin:0; font-size:19px; }
+  #filesDialog button { font-size:24px; }
+  #filesList { overflow-y:auto; max-height:60vh; padding:10px; overscroll-behavior:contain; }
+  #filesList p { text-align:center; color:var(--text2); padding:28px 0; }
+  #filesList .file { width:100%; padding:12px; border-radius:14px; }
+  #filesList .file:hover { background:var(--bg); }
   @media (max-width:899px) {
     :root { --gutter:16px; }
-    header { gap:8px; }
+    header { gap:4px; }
+    header .brand { margin-right:6px; }
+    header .sub { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    #peersBtn { padding:6px 9px; }
+    #settingsMenu { max-height:calc(100dvh - 100px); overflow-y:auto; }
     header h1 { font-size:16px; }
     #list { padding:16px var(--gutter); }
     footer { padding:12px var(--gutter) calc(12px + env(safe-area-inset-bottom)); }
@@ -243,6 +260,9 @@ SOFTWARE.
     <h2>在线设备</h2>
     <ul id="peerList"></ul>
   </aside>
+  <button id="filesBtn" class="icon-btn" type="button" title="会话文件" aria-label="会话文件" aria-haspopup="dialog" aria-controls="filesDialog" disabled>
+    <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="2" aria-hidden="true"><path d="M2 6Q2 4 4 4H9L12 7H20Q22 7 22 9V18Q22 20 20 20H4Q2 20 2 18Z"/></svg>
+  </button>
   <div class="settings">
     <button id="settingsBtn" class="icon-btn" type="button" aria-label="设置" title="设置" aria-haspopup="true" aria-expanded="false" aria-controls="settingsMenu"><svg aria-hidden="true" class="ui-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 17H5" /><path d="M19 7h-9" /><circle cx="17" cy="17" r="3" /><circle cx="7" cy="7" r="3" /></svg></button>
     <div id="settingsMenu" role="group" aria-label="设置" hidden>
@@ -276,7 +296,14 @@ SOFTWARE.
 <div id="banner" role="status" hidden></div>
 <main>
   <div id="list" role="log" aria-live="polite" aria-label="聊天记录"></div>
+  <button type="button" class="icon-btn" hidden id="latest" aria-label="回到最新消息" title="回到最新消息">
+    <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16m-7-7 7 7 7-7"/></svg>
+  </button>
 </main>
+<dialog id="filesDialog" aria-labelledby="filesTitle">
+  <form method="dialog"><h2 id="filesTitle">会话文件</h2><button class="icon-btn" aria-label="关闭" autofocus>×</button></form>
+  <div id="filesList"></div>
+</dialog>
 <footer>
 <div class="composer">
   <input id="fileInput" type="file" multiple class="sr-only" aria-hidden="true" tabindex="-1">
@@ -349,12 +376,12 @@ SOFTWARE.
   /* mascot:begin */
   var PALETTES = {
     light: {
-      body: '#4F6FF0', shade: '#3F5EDC', belly: '#EEF2FF', bg: '#F7F8FA', card: '#FFFFFF',
-      line: '#2B3544', track: '#EEF0F3', eye: '#F4C66A', nose: '#FF8FA3'
+      body: '#3453DB', shade: '#283FB7', belly: '#E4EBFF', bg: '#F7F8FA', card: '#FFFFFF',
+      line: '#18243B', track: '#DFE5EF', eye: '#F4C66A', nose: '#FF8FA3'
     },
     dark: {
-      body: '#8BA4FF', shade: '#6F8BEF', belly: '#EEF2FF', bg: '#1A1F29', card: '#222834',
-      line: '#E6EAF2', track: '#2E3645', eye: '#F4C66A', nose: '#FF8FA3'
+      body: '#A5B8FF', shade: '#6F8BEF', belly: '#E4EBFF', bg: '#1A1F29', card: '#222834',
+      line: '#E6EAF2', track: '#364155', eye: '#F4C66A', nose: '#FF8FA3'
     }
   };
 
@@ -370,7 +397,7 @@ SOFTWARE.
 
   var BLINK = [0, 0, 1, 1, 0.4, 0, 0, 0];
   var EAR = [0, 0, 0, 0, 0, -12, 4, 0];
-  var INK = '#2B3544';
+  var INK = '#18243B';
   var D2R = Math.PI / 180;
   var TAU = Math.PI * 2;
 
@@ -966,6 +993,8 @@ SOFTWARE.
   "图片与视频": "Images and videos",
   "文字与链接": "Text and links",
   "会话文件": "Session files",
+  "回到最新消息": "Jump to latest messages",
+  "关闭": "Close",
   "文件会出现在这里": "Files will appear here",
   "会话中的最近文件可直接打开，无需在消息中翻找。": "Open recent files directly without searching through messages.",
   "这里显示当前同步记录中的文件，最多展示最近 12 个。": "Files from the current history are shown here, with up to 12 recent files.",
@@ -1128,8 +1157,49 @@ SOFTWARE.
     toastTimer = setTimeout(function () { els.toast.hidden = true; }, 2500);
   }
   function atBottom() { return els.list.scrollHeight - els.list.scrollTop - els.list.clientHeight < 80; }
-  function scrollBottom() { els.list.scrollTop = els.list.scrollHeight; }
+  function scrollBottom() {
+    els.list.scrollTop = els.list.scrollHeight;
+    $('latest').hidden = true;
+  }
   // ------------------------------------------------------------------ 渲染
+  function fileLink(f) {
+    var a = el('a', 'file');
+    a.href = fileUrl(f, true);
+    a.setAttribute('download', f.name);
+    a.title = t("点击下载 ") + f.name;
+    a.appendChild(el('div', 'icon', fileTag(f)));
+    var info = el('div', 'info');
+    info.appendChild(el('div', 'name', f.name));
+    info.appendChild(el('div', 'size', formatBytes(f.size)));
+    a.appendChild(info);
+    a.appendChild(el('span', 'dl', t("下载")));
+    return a;
+  }
+
+  function renderFiles() {
+    var list = $('filesList');
+    var frag = document.createDocumentFragment();
+    for (var i = state.messages.length - 1; i >= 0; i--) {
+      if (state.messages[i].file) frag.appendChild(fileLink(state.messages[i].file));
+    }
+    if (!frag.firstChild) frag.appendChild(el('p', null, t('文件会出现在这里')));
+    list.replaceChildren(frag);
+  }
+
+  $('filesBtn').addEventListener('click', function () {
+    renderFiles();
+    $('filesDialog').showModal();
+  });
+  $('filesDialog').addEventListener('close', function () { $('filesList').textContent = ''; });
+
+  function updateLatest() {
+    $('latest').hidden = els.list.scrollHeight - els.list.scrollTop - els.list.clientHeight < 160;
+  }
+  els.list.addEventListener('scroll', updateLatest, { passive:true });
+  els.list.addEventListener('load', updateLatest, true);
+  $('latest').addEventListener('click', scrollBottom);
+  window.addEventListener('resize', updateLatest);
+
   function renderMessage(m) {
     var isSelf = state.self && m.sender && m.sender.id === state.self.id;
     var row = el('div', 'msg' + (isSelf ? ' self' : ''));
@@ -1146,22 +1216,28 @@ SOFTWARE.
         imgLink.appendChild(img);
         bubble.appendChild(imgLink);
       }
-      var a = el('a', 'file');
-      a.href = fileUrl(f, true);
-      a.setAttribute('download', f.name);
-      a.title = t("点击下载 ") + f.name;
-      a.appendChild(el('div', 'icon', fileTag(f)));
-      var info = el('div', 'info');
-      info.appendChild(el('div', 'name', f.name));
-      info.appendChild(el('div', 'size', formatBytes(f.size)));
-      a.appendChild(info);
-      a.appendChild(el('span', 'dl', t("下载")));
-      bubble.appendChild(a);
+      bubble.appendChild(fileLink(f));
     } else {
       bubble.textContent = m.text || '';
     }
     row.appendChild(bubble);
     return row;
+  }
+
+  function appendMessageNodes(frag, m, prev, incoming) {
+    var separated = !prev || m.timestamp - prev.timestamp > 5 * 60 * 1000;
+    if (separated) frag.appendChild(el('div', 'time-divider', formatTime(m.timestamp)));
+    var row = renderMessage(m);
+    if (!separated && prev.sender && m.sender && prev.sender.id === m.sender.id) row.querySelector('.meta').hidden = true;
+    if (incoming) row.classList.add('incoming');
+    frag.appendChild(row);
+  }
+
+  // 仅更新当前传输的文字与进度画布，保留其他行和按钮焦点。
+  function updateProgress(u) {
+    var progress = u.size ? Math.min(1, u.sent / u.size) : 0;
+    u.status.textContent = formatBytes(u.sent) + ' / ' + formatBytes(u.size) + '  ' + Math.round(progress * 100) + '%';
+    window.LanMascot.setProgress(u.tail, progress);
   }
 
   function renderUpload(u) {
@@ -1171,8 +1247,8 @@ SOFTWARE.
     head.appendChild(el('div', 'icon', fileTag({ name: u.name })));
     var info = el('div', 'info');
     info.appendChild(el('div', 'name', u.name));
-    var pct = u.size > 0 ? Math.min(100, Math.round(u.sent / u.size * 100)) : 0;
-    info.appendChild(el('div', 'status', u.error ? u.error : formatBytes(u.sent) + ' / ' + formatBytes(u.size) + '  ' + pct + '%'));
+    u.status = el('div', 'status', u.error);
+    info.appendChild(u.status);
     head.appendChild(info);
     var btn = el('button', 'btn', u.error ? t("移除") : t("取消"));
     btn.type = 'button';
@@ -1182,20 +1258,25 @@ SOFTWARE.
     });
     head.appendChild(btn);
     box.appendChild(head);
-    if (!u.error) {
-      // C 尾巴进度：跟随真实 sent/size，renderAll 每次重建时挂载并绘制一次。
-      var tail = el('canvas', 'mascot');
-      tail.setAttribute('aria-hidden', 'true');
-      box.appendChild(tail);
-      window.LanMascot.mount(tail, { anim: 'tail', size: 64, progress: u.size > 0 ? Math.min(1, u.sent / u.size) : 0 });
-    }
     row.appendChild(box);
-    return row;
+    // 先接入 DOM 再注册画布，避免批量挂载时被控制器当成失效节点移除。
+    if (u.row && u.row.isConnected) u.row.replaceWith(row);
+    else els.list.appendChild(row);
+    u.row = row;
+    u.tail = null;
+    if (!u.error) {
+      u.tail = el('canvas', 'mascot');
+      u.tail.setAttribute('aria-hidden', 'true');
+      box.appendChild(u.tail);
+      window.LanMascot.mount(u.tail, { anim: 'tail', size: 64 });
+      updateProgress(u);
+    }
   }
 
   function renderAll() {
     var stick = atBottom();
     els.list.textContent = '';
+    if ($('filesDialog').open) renderFiles();
     if (!state.messages.length && !state.uploads.length) {
       var empty = el('div', 'empty');
       var sleeper = el('canvas', 'mascot');
@@ -1203,21 +1284,23 @@ SOFTWARE.
       empty.appendChild(sleeper);
       empty.appendChild(el('h2', null, t("连接好了，开始互传吧")));
       empty.appendChild(el('p', null, t("发送文字，或把文件拖到这里。")));
+      var choose = el('button', 'btn primary', t('选择文件发送'));
+      choose.id = 'chooseFiles';
+      choose.disabled = !state.joined;
+      choose.type = 'button';
+      choose.addEventListener('click', function () { els.file.click(); });
+      empty.appendChild(choose);
       els.list.appendChild(empty);
+      $('latest').hidden = true;
       window.LanMascot.mount(sleeper, { anim: 'sleep', size: 96 });
       return;
     }
     var frag = document.createDocumentFragment();
     state.messages.forEach(function (m, index) {
-      var prev = state.messages[index - 1];
-      var separated = !prev || m.timestamp - prev.timestamp > 5 * 60 * 1000;
-      if (separated) frag.appendChild(el('div', 'time-divider', formatTime(m.timestamp)));
-      var row = renderMessage(m);
-      if (!separated && prev.sender && m.sender && prev.sender.id === m.sender.id) row.querySelector('.meta').hidden = true;
-      frag.appendChild(row);
+      appendMessageNodes(frag, m, state.messages[index - 1], false);
     });
-    state.uploads.forEach(function (u) { frag.appendChild(renderUpload(u)); });
     els.list.appendChild(frag);
+    state.uploads.forEach(renderUpload);
     if (stick) scrollBottom();
   }
 
@@ -1226,6 +1309,22 @@ SOFTWARE.
     state.ids[m.id] = true;
     state.messages.push(m);
     return true;
+  }
+
+  function appendMessage(m) {
+    if (!addMessage(m)) return;
+    var stick = atBottom() || (state.self && m.sender && m.sender.id === state.self.id);
+    if (state.messages.length === 1 && !state.uploads.length) els.list.textContent = '';
+    var frag = document.createDocumentFragment();
+    appendMessageNodes(frag, m, state.messages[state.messages.length - 2], true);
+    els.list.insertBefore(frag, state.uploads.length ? state.uploads[0].row : null);
+    if (m.file && $('filesDialog').open) {
+      var empty = $('filesList').querySelector('p');
+      if (empty) empty.remove();
+      $('filesList').prepend(fileLink(m.file));
+    }
+    if (stick) scrollBottom();
+    updateLatest();
   }
 
   function renderTitle() {
@@ -1262,6 +1361,9 @@ SOFTWARE.
   }
 
   function setEnabled(on) {
+    $('filesBtn').disabled = !on;
+    if (!on && $('filesDialog').open) $('filesDialog').close();
+    if ($('chooseFiles')) $('chooseFiles').disabled = !on;
     els.input.disabled = !on; els.send.disabled = !on || !els.input.value.trim(); els.attach.disabled = !on;
   }
 
@@ -1303,6 +1405,12 @@ SOFTWARE.
     ws.onclose = function () {
       if (state.ws !== ws) return;
       state.ws = null; state.joined = false; state.token = null;
+      // 断线后不把尚未发送的文件交给下次连接的新会话。
+      uploadQueue.splice(0).forEach(function (u) {
+        u.error = t('连接已断开');
+        u.file = null;
+        renderUpload(u);
+      });
       setEnabled(false);
       if (state.rejected) return;
       scheduleRetry();
@@ -1356,8 +1464,7 @@ SOFTWARE.
         scrollBottom();
         break;
       case 'message':
-        var stick = atBottom() || (state.self && data && data.sender && data.sender.id === state.self.id);
-        if (addMessage(data)) { renderAll(); if (stick) scrollBottom(); }
+        appendMessage(data);
         break;
       case 'error':
         if (data && data.message) {
@@ -1385,24 +1492,27 @@ SOFTWARE.
     if (i >= 0) state.uploads.splice(i, 1);
     var q = uploadQueue.indexOf(u);
     if (q >= 0) uploadQueue.splice(q, 1);
-    renderAll();
+    u.row.remove();
+    if (!state.messages.length && !state.uploads.length) renderAll();
   }
 
   function enqueueFiles(fileList) {
     if (!state.joined) { toast(t("尚未连接到主机")); return; }
+    if (!fileList.length) return;
+    if (!state.messages.length && !state.uploads.length) els.list.textContent = '';
     Array.prototype.forEach.call(fileList, function (file) {
       var u = { file: file, name: file.name, size: file.size, sent: 0, error: null, xhr: null };
       state.uploads.push(u);
       uploadQueue.push(u);
+      renderUpload(u);
     });
-    renderAll();
     scrollBottom();
     pump();
   }
 
   // 逐个上传，避免并发占满局域网带宽。
   function pump() {
-    if (uploading) return;
+    if (uploading || !state.joined) return;
     var u = uploadQueue.shift();
     if (!u) return;
     uploading = true;
@@ -1410,31 +1520,35 @@ SOFTWARE.
     form.append('file', u.file, u.name);
     var xhr = new XMLHttpRequest();
     u.xhr = xhr;
-    xhr.open('POST', '/api/upload?name=' + encodeURIComponent(u.name) + '&token=' + encodeURIComponent(state.token || ''));
+    var token = state.token;
+    xhr.open('POST', '/api/upload?name=' + encodeURIComponent(u.name) + '&token=' + encodeURIComponent(token));
     var lastRender = 0;
     xhr.upload.onprogress = function (ev) {
-      if (!ev.lengthComputable) return;
-      u.sent = Math.min(ev.loaded, u.size);
+      if (!ev.lengthComputable || !ev.total) return;
+      u.sent = Math.min(u.size, Math.floor(ev.loaded / ev.total * u.size));
       var now = Date.now();
-      if (now - lastRender > 100) { lastRender = now; renderAll(); }
+      if (now - lastRender >= 100 || ev.loaded === ev.total) {
+        lastRender = now;
+        updateProgress(u);
+      }
     };
     xhr.onload = function () {
       if (xhr.status >= 200 && xhr.status < 300) {
         var m = null;
         try { m = JSON.parse(xhr.responseText); } catch (e) { /* 以 WS 广播为准 */ }
+        if (state.token === token) appendMessage(m);
         removeUpload(u);
-        if (m && addMessage(m)) { renderAll(); scrollBottom(); }
       } else {
         var msg = t("上传失败（HTTP ") + xhr.status + t('）');
         try { var body = JSON.parse(xhr.responseText); if (body && body.error) msg = diagnostic(body.error); } catch (e) { /* 忽略 */ }
         u.error = msg;
-        renderAll();
+        renderUpload(u);
       }
       done();
     };
-    xhr.onerror = function () { u.error = t("网络错误，上传失败"); renderAll(); done(); };
+    xhr.onerror = function () { u.error = t("网络错误，上传失败"); renderUpload(u); done(); };
     xhr.onabort = function () { done(); };
-    function done() { u.xhr = null; uploading = false; pump(); }
+    function done() { u.xhr = null; u.file = null; uploading = false; pump(); }
     xhr.send(form);
   }
 

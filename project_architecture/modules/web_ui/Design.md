@@ -33,11 +33,11 @@
 ## 依赖关系
 
 - 通过协议依赖 `server`（`/ws`、`/api/upload`、`/api/files/<id>`）。
-- 视觉规范与 `lib/ui/theme.dart` 一致（`:root` 与 `prefers-color-scheme: dark` CSS 变量），默认随系统明暗实时切换，`data-theme=light|dark` 时固定对应配色；全部为纯色（无渐变、无光晕 token），浅色主色 `#4F6FF0`、分隔线 `#EEF0F3`，深色背景 `#1A1F29`、surface `#222834`；`--primary-hover` 用于主按钮 hover。双端色值须逐一保持一致。
+- 视觉规范与 `lib/ui/theme.dart` 一致（`:root` 与 `prefers-color-scheme: dark` CSS 变量），默认随系统明暗实时切换，`data-theme=light|dark` 时固定对应配色；全部为纯色（无渐变、无光晕 token），浅色主色 `#3453DB`、分隔线 `#DFE5EF`，深色背景 `#1A1F29`、surface `#222834`；`--primary-hover` 用于主按钮 hover。双端色值须逐一保持一致。
 
 ## 视觉与动效
 
-纯 CSS 视觉层（不改协议事件）：背景为纯色 `--bg`，无顶部光晕；主按钮、发送按钮使用 `--primary` 纯色（hover 为 `--primary-hover`），禁用时降级为中性色；自己的文字气泡为 `--self` 底 + `--self-border` 边框 + `--text` 文字，与对方 surface 气泡以底色和位置区分。阴影统一减弱（菜单、文件卡 hover）。微动效（列表末条消息入场、输入栏聚焦、hover、banner / toast / 全屏遮罩 / 弹出层入场）统一使用 `--ease`（easeOutCubic，对应 App `AppMotion`）；末条入场仅作用于末条，避免 `renderAll` 整体重建 DOM 时全部重播，上传进度行除外。hover 微提升放在 `@media (hover: hover)` 内，避免触屏粘滞。主题切换时颜色属性过渡与 App 主题动画一致。`prefers-reduced-motion: reduce` 时以通配选择器禁用全部动画与过渡，hover 不再位移；canvas 吉祥物由脚本按同一媒体查询切换为静态帧。原 CSS spinner、上传进度条与空态图标块已由吉祥物画布替代。
+纯 CSS 视觉层（不改协议事件）：背景为纯色 `--bg`，无顶部光晕；主按钮、发送按钮使用 `--primary` 纯色（hover 为 `--primary-hover`），禁用时降级为中性色；自己的文字气泡为 `--self` 底 + `--self-border` 边框 + `--text` 文字，与对方 surface 气泡以底色和位置区分。阴影统一减弱（菜单、文件卡 hover）。微动效（实时新消息入场、输入栏聚焦、hover、banner / toast / 全屏遮罩 / 弹出层入场）统一使用 `--ease`（easeOutCubic，对应 App `AppMotion`）；消息与上传行分别维护。历史和语言变更触发全量渲染，新消息追加到上传队列之前，上传进度仅更新对应状态文字与画布。文件弹窗从当前已同步记录提取下载链接。hover 微提升放在 `@media (hover: hover)` 内，避免触屏粘滞。主题切换时颜色属性过渡与 App 主题动画一致。`prefers-reduced-motion: reduce` 时以通配选择器禁用全部动画与过渡，hover 不再位移；canvas 吉祥物由脚本按同一媒体查询切换为静态帧。原 CSS spinner、上传进度条与空态图标块已由吉祥物画布替代。
 
 ## 变更影响
 

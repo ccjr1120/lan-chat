@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
+import 'package:uuid/uuid.dart';
 
 import '../core/models/chat_message.dart';
 
@@ -22,40 +23,55 @@ class FileStore {
 
   Future<bool> exists(FileMeta meta) => fileFor(meta).exists();
 
-  /// 写入中的临时文件，完成后通过 [commit] 改名为正式文件。
-  Future<File> createPartFile(String fileId) async {
-    final dir = dirFor(fileId);
-    await dir.create(recursive: true);
-    return File(p.join(dir.path, '.part'));
-  }
-
-  Future<File> commit(File part, FileMeta meta) async {
-    final target = fileFor(meta);
-    if (await target.exists()) await target.delete();
-    return part.rename(target.path);
-  }
-
-  /// 将本地文件流复制进存储（主机自己发送文件时使用），[onProgress] 回调已写入字节数。
-  Future<File> importStream(
-    FileMeta meta,
-    Stream<List<int>> source, {
-    void Function(int written)? onProgress,
+  /// 每次传输独占临时文件，成功后才替换目标。失败时保留已有文件。
+  Future<File> save({
+    required String id,
+    required String name,
+    required Future<void> Function(File part) write,
+    int? expectedSize,
   }) async {
-    final part = await createPartFile(meta.id);
-    final sink = part.openWrite();
-    var written = 0;
+    final dir = dirFor(id);
+    await dir.create(recursive: true);
+    final part = File(p.join(dir.path, '.${const Uuid().v4()}.part'));
     try {
-      await for (final chunk in source) {
-        sink.add(chunk);
-        written += chunk.length;
-        onProgress?.call(written);
+      await write(part);
+      if (expectedSize != null && await part.length() != expectedSize) {
+        throw StateError('文件大小不符');
       }
-      await sink.flush();
-    } finally {
-      await sink.close();
+      return await part.rename(p.join(dir.path, sanitizeFileName(name)));
+    } catch (_) {
+      try {
+        await part.delete();
+      } on FileSystemException {
+        // 下载器可能已经清理了临时文件，保留原始传输错误。
+      }
+      rethrow;
     }
-    return commit(part, meta);
   }
+
+  /// 本机发送与接收上传共用写入路径，由文件接收端控制读取速度。
+  Future<File> importStream({
+    required String id,
+    required String name,
+    required Stream<List<int>> source,
+    void Function(int written)? onProgress,
+  }) => save(
+    id: id,
+    name: name,
+    write: (part) async {
+      var written = 0;
+      final output = await part.open(mode: FileMode.write);
+      try {
+        await for (final chunk in source) {
+          await output.writeFrom(chunk);
+          written += chunk.length;
+          onProgress?.call(written);
+        }
+      } finally {
+        await output.close();
+      }
+    },
+  );
 
   /// 文件 ID 只允许字母数字与连字符，防止路径穿越。
   static String sanitizeId(String id) {

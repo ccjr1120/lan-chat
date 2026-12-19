@@ -24,7 +24,7 @@ class DiscoveredHost {
   final int port;
   final String? deviceId;
 
-  String get address => '$host:$port';
+  String get address => host.contains(':') ? '[$host]:$port' : '$host:$port';
 }
 
 /// 主机端 mDNS 广播：服务类型 [LanChatConstants.serviceType]。
@@ -83,38 +83,69 @@ class LanDiscovery extends ChangeNotifier {
 
   bool get running => _running;
   String? get error => _error;
-  List<DiscoveredHost> get hosts => _hosts.values.toList()
-    ..sort((a, b) => a.name.compareTo(b.name));
+  List<DiscoveredHost> get hosts =>
+      _hosts.values.toList()..sort((a, b) => a.name.compareTo(b.name));
 
-  Future<void> start() async {
-    if (_running) return;
+  // 原生发现的初始化、重启和结束必须串行，防止切页后旧订阅重新启动。
+  Future<void> _pending = Future.value();
+  bool _disposed = false;
+
+  Future<void> start() => _pending = _pending.then((_) => _start());
+
+  Future<void> stop() => _pending = _pending.then((_) => _stop());
+
+  Future<void> restart() => _pending = _pending.then((_) async {
+    await _stop();
+    await _start();
+  });
+
+  Future<void> _start() async {
+    if (_disposed || _running) return;
     _error = null;
     _hosts.clear();
+    notifyListeners();
     try {
       final discovery = BonsoirDiscovery(type: LanChatConstants.serviceType);
       _discovery = discovery;
       await discovery.initialize();
-      _subscription = discovery.eventStream?.listen(_onEvent);
+      if (_disposed) return;
+      _subscription = discovery.eventStream?.listen(
+        _onEvent,
+        onError: (Object error) {
+          if (_disposed || discovery != _discovery) return;
+          _error = error.toString();
+          _hosts.clear();
+          notifyListeners();
+          unawaited(stop());
+        },
+      );
       await discovery.start();
       _running = true;
     } catch (e) {
       _error = '设备发现启动失败：$e';
-      await stop();
+      await _stop();
     }
-    notifyListeners();
+    if (!_disposed) notifyListeners();
   }
 
-  Future<void> restart() async {
-    await stop();
-    await start();
+  Future<void> _resolve(
+    BonsoirService service,
+    BonsoirDiscovery discovery,
+  ) async {
+    try {
+      await service.resolve(discovery.serviceResolver);
+    } catch (e) {
+      debugPrint('解析附近会话失败：$e');
+    }
   }
 
   void _onEvent(BonsoirDiscoveryEvent event) {
+    if (_disposed || _discovery == null) return;
     switch (event) {
       case BonsoirDiscoveryServiceFoundEvent():
         final discovery = _discovery;
         if (discovery != null) {
-          unawaited(event.service.resolve(discovery.serviceResolver));
+          unawaited(_resolve(event.service, discovery));
         }
       case BonsoirDiscoveryServiceResolvedEvent():
         _upsert(event.service);
@@ -151,11 +182,15 @@ class LanDiscovery extends ChangeNotifier {
     return addresses.isEmpty ? null : addresses.first;
   }
 
-  Future<void> stop() async {
-    await _subscription?.cancel();
-    _subscription = null;
+  Future<void> _stop() async {
     final discovery = _discovery;
     _discovery = null;
+    try {
+      await _subscription?.cancel();
+    } catch (e) {
+      debugPrint('取消设备发现订阅失败：$e');
+    }
+    _subscription = null;
     if (discovery != null && !discovery.isStopped) {
       try {
         await discovery.stop();
@@ -168,6 +203,7 @@ class LanDiscovery extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     unawaited(stop());
     super.dispose();
   }

@@ -1,10 +1,10 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../client/client_session.dart';
+import '../../../discovery/lan_discovery.dart';
 import '../../../l10n/ui_strings.dart';
 import '../../../server/host_session.dart';
 import '../../../storage/app_storage.dart';
@@ -16,6 +16,7 @@ import '../../widgets/motion.dart';
 import '../../widgets/settings_menu.dart';
 import '../../widgets/workspace_panel.dart';
 import '../chat/chat_page.dart';
+import 'sharing_art.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key, required this.storage});
@@ -34,8 +35,47 @@ class _HomePageState extends State<HomePage> {
   String? _manualError;
   String? _requestInDialog;
 
+  final _discovery = LanDiscovery();
+  late final AppLifecycleListener _lifecycle;
+  bool _away = false;
+  bool _hidden = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _discovery.ownDeviceId = widget.storage.settings.deviceId;
+    _lifecycle = AppLifecycleListener(
+      onHide: () {
+        _hidden = true;
+        unawaited(_discovery.stop());
+      },
+      onShow: () {
+        _hidden = false;
+        if (!_away) unawaited(_discovery.start());
+      },
+    );
+    unawaited(_discovery.start());
+  }
+
+  void _leaveHome() {
+    _away = true;
+    unawaited(_discovery.stop());
+    FocusManager.instance.primaryFocus?.unfocus();
+  }
+
+  void _returnHome() {
+    if (!mounted) return;
+    setState(() {
+      _away = false;
+      _starting = false;
+    });
+    if (!_hidden) unawaited(_discovery.start());
+  }
+
   @override
   void dispose() {
+    _lifecycle.dispose();
+    _discovery.dispose();
     _host?.removeListener(_onHostChanged);
     _host?.dispose();
     _manualAddress.dispose();
@@ -44,6 +84,8 @@ class _HomePageState extends State<HomePage> {
 
   /// 创建会话后直接进入聊天页；离开聊天页即结束会话。
   Future<void> _createSession() async {
+    if (_away) return;
+    _leaveHome();
     setState(() {
       _starting = true;
       _hostError = null;
@@ -58,16 +100,24 @@ class _HomePageState extends State<HomePage> {
       host?.dispose();
       return;
     }
+    if (host == null) {
+      _returnHome();
+      return;
+    }
     setState(() => _starting = false);
-    if (host == null) return;
     host.addListener(_onHostChanged);
     _host = host;
+    // 广播启动期间已有设备请求加入时，在聊天路由就绪后处理。
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _host == host) unawaited(_maybeShowJoinRequest());
+    });
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => ChatPage(session: host!, ownsSession: false),
       ),
     );
     await _stopHost();
+    _returnHome();
   }
 
   Future<void> _stopHost() async {
@@ -99,6 +149,8 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _connect(String host, int port, {String? name}) async {
+    if (_away) return;
+    _leaveHome();
     final session = ClientSession(
       storage: widget.storage,
       host: host,
@@ -111,6 +163,7 @@ class _HomePageState extends State<HomePage> {
         builder: (_) => ChatPage(session: session, ownsSession: true),
       ),
     );
+    _returnHome();
   }
 
   static (String, int)? _parseAddress(String input) {
@@ -118,7 +171,13 @@ class _HomePageState extends State<HomePage> {
     if (text.isEmpty) return null;
     if (!text.contains('://')) text = 'http://$text';
     final uri = Uri.tryParse(text);
-    if (uri == null || uri.host.isEmpty) return null;
+    if (uri == null ||
+        uri.scheme != 'http' ||
+        uri.host.isEmpty ||
+        uri.userInfo.isNotEmpty ||
+        uri.host.contains('%20')) {
+      return null;
+    }
     final port = uri.hasPort ? uri.port : 8686;
     if (port <= 0 || port > 65535) return null;
     return (uri.host, port);
@@ -136,78 +195,86 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    final macOS = !kIsWeb && defaultTargetPlatform == TargetPlatform.macOS;
-    final textTheme = Theme.of(context).textTheme;
+    final theme = Theme.of(context).textTheme;
     return Scaffold(
-      // macOS has a native title bar at every window width.
-      appBar: macOS
-          ? null
-          : AppBar(
-              title: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const ExcludeSemantics(child: MascotLogo(size: 28)),
-                  const SizedBox(width: 8),
-                  Flexible(child: Text(context.l10n.appName)),
-                ],
-              ),
-              actions: const [SettingsMenu(), SizedBox(width: 8)],
-            ),
       body: WorkspaceBackground(
         child: SafeArea(
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final wide = constraints.maxWidth >= 900;
+              final wide = constraints.maxWidth >= 800;
               return SingleChildScrollView(
                 padding: EdgeInsets.symmetric(
-                  horizontal: wide ? 40 : 20,
-                  vertical: wide ? 28 : 20,
+                  horizontal: wide ? 36 : 16,
+                  vertical: 20,
                 ),
                 child: ConstrainedBox(
                   constraints: BoxConstraints(
-                    minHeight: (constraints.maxHeight - (wide ? 56 : 40)).clamp(
+                    minHeight: (constraints.maxHeight - 40).clamp(
                       0,
                       double.infinity,
                     ),
                   ),
                   child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 620),
+                    child: SizedBox(
+                      width: wide ? 940 : 520,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          FadeSlideIn(
-                            child: Row(
-                              children: [
-                                if (macOS) ...[
-                                  const MascotLogo(size: 40),
-                                  const SizedBox(width: 12),
-                                ],
-                                Expanded(
-                                  child: Text(
-                                    context.l10n.homeHeadline,
-                                    style: constraints.maxWidth < 600
-                                        ? textTheme.headlineSmall
-                                        : textTheme.headlineMedium,
-                                  ),
+                          Row(
+                            children: [
+                              const ExcludeSemantics(
+                                child: MascotLogo(size: 46),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      context.l10n.appName,
+                                      style: theme.titleLarge,
+                                    ),
+                                    Text(
+                                      widget.storage.settings.deviceName,
+                                      style: theme.bodySmall,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
                                 ),
-                                if (macOS) const SettingsMenu(),
-                              ],
-                            ),
+                              ),
+                              const SettingsMenu(),
+                            ],
                           ),
-                          const SizedBox(height: 8),
+                          SizedBox(height: wide ? 24 : 18),
                           FadeSlideIn(
-                            delay: const Duration(milliseconds: 40),
-                            child: Text(
-                              '${context.l10n.currentDevice} · '
-                              '${widget.storage.settings.deviceName}',
-                              style: textTheme.bodySmall,
-                            ),
-                          ),
-                          const SizedBox(height: 24),
-                          FadeSlideIn(
-                            delay: const Duration(milliseconds: 60),
-                            child: _createCard(),
+                            child: wide
+                                ? IntrinsicHeight(
+                                    child: Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        Expanded(
+                                          flex: 46,
+                                          child: _createPanel(true),
+                                        ),
+                                        const SizedBox(width: 18),
+                                        Expanded(
+                                          flex: 54,
+                                          child: _joinPanel(true),
+                                        ),
+                                      ],
+                                    ),
+                                  )
+                                : Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      _createPanel(false),
+                                      const SizedBox(height: 14),
+                                      _joinPanel(false),
+                                    ],
+                                  ),
                           ),
                         ],
                       ),
@@ -222,110 +289,229 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _createCard() {
-    final colors = AppColors.of(context);
-    return Card(
+  Widget _createPanel(bool wide) {
+    final l = context.l10n;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final text = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l.homeHeadline,
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: wide ? 29 : 22,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -.65,
+            height: 1.2,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          l.createSessionDetail,
+          style: const TextStyle(
+            color: Color(0xFFE9EEFF),
+            fontSize: 14,
+            height: 1.5,
+          ),
+        ),
+      ],
+    );
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(26),
+        gradient: LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: dark
+              ? const [Color(0xFF354EAF), Color(0xFF1C3078)]
+              : const [Color(0xFF526FF6), Color(0xFF2744C4)],
+        ),
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: EdgeInsets.all(wide ? 32 : 21),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const FeatureIcon(icon: LucideIcons.radio),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        context.l10n.createSession,
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        context.l10n.createSessionDetail,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: colors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+            if (wide) ...[
+              const SharingArt(height: 154),
+              const SizedBox(height: 20),
+              text,
+            ] else
+              Row(
+                children: [
+                  Expanded(flex: 3, child: text),
+                  const SizedBox(width: 4),
+                  const Expanded(flex: 2, child: SharingArt(height: 104)),
+                ],
+              ),
             if (_hostError != null) ...[
               const SizedBox(height: 12),
               Text(
-                context.l10n.startFailed(context.l10n.diagnostic(_hostError!)),
-                style: TextStyle(color: colors.danger),
+                l.startFailed(l.diagnostic(_hostError!)),
+                style: const TextStyle(color: Colors.white),
               ),
             ],
-            const SizedBox(height: 16),
+            SizedBox(height: wide ? 26 : 16),
             FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: const Color(0xFF2646C6),
+              ),
               onPressed: _starting ? null : _createSession,
               icon: _starting
-                  ? const SizedBox.square(
-                      dimension: 18,
-                      child: MascotLoader(
-                        anim: MascotAnim.paw,
-                        size: 18,
-                        mini: true,
-                      ),
+                  ? const MascotLoader(
+                      anim: MascotAnim.paw,
+                      size: 18,
+                      mini: true,
                     )
                   : const Icon(LucideIcons.plus, size: 20),
-              label: Text(
-                _starting
-                    ? context.l10n.creatingSession
-                    : context.l10n.createSession,
-              ),
+              label: Text(_starting ? l.creatingSession : l.createSession),
             ),
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 18),
-              child: Divider(height: 1),
-            ),
-            Row(
-              children: [
-                const FeatureIcon(icon: LucideIcons.link),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    context.l10n.connectDevice,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            _manualAddressEntry(),
           ],
         ),
       ),
     );
   }
 
-  Widget _manualAddressEntry() {
-    return Padding(
-      padding: const EdgeInsets.only(top: 4),
-      child: TextField(
-        controller: _manualAddress,
-        keyboardType: TextInputType.url,
-        textInputAction: TextInputAction.go,
-        onSubmitted: (_) => _submitManual(),
-        onChanged: (_) {
-          if (_manualError != null) setState(() => _manualError = null);
-        },
-        decoration: InputDecoration(
-          hintText: '192.168.1.8:8686',
-          labelText: context.l10n.sessionAddress,
-          helperText: context.l10n.manualAddressHint,
-          errorText: _manualError,
-          suffixIcon: IconButton(
-            tooltip: context.l10n.connectDevice,
-            icon: const Icon(LucideIcons.arrowRight, size: 20),
-            onPressed: _submitManual,
-          ),
+  Widget _joinPanel(bool wide) {
+    final l = context.l10n;
+    final theme = Theme.of(context).textTheme;
+    return Card(
+      child: Padding(
+        padding: EdgeInsets.all(wide ? 32 : 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              l.joinSession,
+              style: theme.titleLarge?.copyWith(fontSize: wide ? 25 : 21),
+            ),
+            const SizedBox(height: 6),
+            Text(l.findDevicesDetail, style: theme.bodySmall),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _manualAddress,
+              keyboardType: TextInputType.url,
+              textInputAction: TextInputAction.go,
+              autocorrect: false,
+              enableSuggestions: false,
+              onSubmitted: (_) => _submitManual(),
+              onChanged: (_) {
+                if (_manualError != null) setState(() => _manualError = null);
+              },
+              decoration: InputDecoration(
+                prefixIcon: const Icon(LucideIcons.link, size: 18),
+                hintText: '192.168.1.8:8686',
+                labelText: l.sessionAddress,
+                errorText: _manualError,
+                errorMaxLines: 3,
+                suffixIcon: Padding(
+                  padding: const EdgeInsets.all(5),
+                  child: IconButton.filled(
+                    style: IconButton.styleFrom(
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    tooltip: l.connectDevice,
+                    icon: const Icon(LucideIcons.arrowRight, size: 20),
+                    onPressed: _submitManual,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+            const Divider(),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(l.nearbySessions, style: theme.titleMedium),
+                ),
+                IconButton(
+                  tooltip: l.searchAgain,
+                  icon: const Icon(LucideIcons.refreshCw, size: 17),
+                  onPressed: () {
+                    if (!_away) unawaited(_discovery.restart());
+                  },
+                ),
+              ],
+            ),
+            ListenableBuilder(
+              listenable: _discovery,
+              builder: (context, _) {
+                final hosts = _discovery.hosts;
+                if (hosts.isEmpty) {
+                  final failed = _discovery.error != null;
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    child: Row(
+                      children: [
+                        FeatureIcon(
+                          icon: failed
+                              ? LucideIcons.wifiOff
+                              : LucideIcons.radio,
+                          size: 44,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                failed ? l.discoveryFailed : l.searchingDevices,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 14,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                failed ? l.manualAddressHint : l.nearbyHint,
+                                style: theme.bodySmall,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }
+                return ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 210),
+                  child: SingleChildScrollView(
+                    primary: false,
+                    child: Column(
+                      children: [
+                        for (final host in hosts)
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: const FeatureIcon(icon: LucideIcons.radio),
+                            title: Text(
+                              host.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            subtitle: Text(
+                              host.address,
+                              style: theme.bodySmall,
+                            ),
+                            trailing: Icon(
+                              LucideIcons.arrowRight,
+                              color: AppColors.of(context).primary,
+                              size: 18,
+                            ),
+                            onTap: () =>
+                                _connect(host.host, host.port, name: host.name),
+                          ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
         ),
       ),
     );

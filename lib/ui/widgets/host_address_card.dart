@@ -7,17 +7,11 @@ import '../../core/models/access_mode.dart';
 import '../../l10n/ui_strings.dart';
 import '../../server/host_session.dart';
 import '../theme.dart';
-import 'feature_icon.dart';
 
 /// 连接信息面板内容：二维码、地址与加入确认开关。
 class HostAddressCard extends StatelessWidget {
-  const HostAddressCard({
-    super.key,
-    required this.session,
-    this.compact = false,
-  });
+  const HostAddressCard({super.key, required this.session});
   final HostSession session;
-  final bool compact;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -28,58 +22,41 @@ class HostAddressCard extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  context.l10n.inviteOtherDevices,
+                  style: textTheme.titleLarge,
+                ),
+              ),
+              IconButton(
+                tooltip: context.l10n.refreshAddresses,
+                onPressed: session.refreshAddresses,
+                icon: const Icon(LucideIcons.refreshCw, size: 18),
+              ),
+            ],
+          ),
           if (url != null) ...[
-            if (compact)
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
+            Text(context.l10n.scanInstructions, style: textTheme.bodySmall),
+            const SizedBox(height: 16),
+            Center(child: _QrCode(url: url, size: 164)),
+            const SizedBox(height: 14),
+            _AddressRow(url: url),
+            if (session.urls.length > 1)
+              ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                title: Text(
+                  context.l10n.otherAddresses,
+                  style: textTheme.bodySmall,
+                ),
                 children: [
-                  _QrCode(url: url, size: 92),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          context.l10n.scanInstructions,
-                          style: textTheme.bodySmall,
-                        ),
-                        _AddressRow(url: url),
-                        for (final u in session.urls.skip(1))
-                          _AddressRow(url: u),
-                      ],
-                    ),
-                  ),
-                ],
-              )
-            else ...[
-              Row(
-                children: [
-                  const FeatureIcon(icon: LucideIcons.qrCode, size: 40),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      context.l10n.scanInstructions,
-                      style: textTheme.titleMedium,
-                    ),
-                  ),
+                  for (final u in session.urls.skip(1)) _AddressRow(url: u),
                 ],
               ),
-              const SizedBox(height: 16),
-              Center(child: _QrCode(url: url, size: 184)),
-              const SizedBox(height: 20),
-              for (final u in session.urls) _AddressRow(url: u),
-            ],
           ] else
             const _NoNetworkHint(),
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton.icon(
-              onPressed: session.refreshAddresses,
-              icon: const Icon(LucideIcons.refreshCw, size: 16),
-              label: Text(context.l10n.refreshAddresses),
-            ),
-          ),
-          const Divider(height: 24),
+          const Divider(height: 20),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: Text(
@@ -119,7 +96,7 @@ class _QrCode extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(8),
+    padding: const EdgeInsets.all(18),
     decoration: BoxDecoration(
       color: Colors.white,
       borderRadius: BorderRadius.circular(12),
@@ -141,7 +118,7 @@ class _AddressRow extends StatelessWidget {
     margin: const EdgeInsets.symmetric(vertical: 3),
     padding: const EdgeInsets.only(left: 12, right: 4),
     decoration: BoxDecoration(
-      color: AppColors.of(context).background,
+      color: AppColors.of(context).selfBubble,
       borderRadius: BorderRadius.circular(12),
     ),
     child: Row(

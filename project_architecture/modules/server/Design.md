@@ -30,8 +30,8 @@ HTTP / WS 协议见 [项目文档 · 通信协议](../../Design.md#通信协议)
 1. 客户端连接 `/ws`，`LanServer` 创建 `ClientConnection(handshaking)`，并启动 10 秒 hello 超时。
 2. 收到 `hello` 后，如果是 `open` 模式或该设备已被同意，就 `_join`：下发 token、`welcome`、`history`，并广播 `peers`。否则进入 `pending`，登记 `JoinRequest`，然后通知 UI 弹窗。
 3. 主机同意后执行 `_join`；拒绝则发送 `rejected` 并关闭。等待中的设备断开时撤销对应请求，弹窗自动关闭。
-4. 文字消息走 WS，文件走 `POST /api/upload`（流式写入 `.part`，完成后改名）。两者都经 `_publish`：内存列表 → `history.jsonl` → 广播 `message`。
-5. 主机自己发文件时，`postFile` 把选中文件流复制进文件存储，再发布。
+4. 文字消息走 WS。主机发送和 HTTP 上传共用 `_storeFile`，经 FileStore 逐块写入并改名，发布失败时清理本次文件目录。
+5. `_publish` 先检查服务仍在运行，写入 `history.jsonl` 成功后更新内存消息和文件索引、使旧快照失效并广播。失败时通过已有 error 事件或请求错误告知发送方。清空历史同样先完成磁盘操作，再重置索引和广播，最后删除对应文件。
 
 ## 依赖关系
 

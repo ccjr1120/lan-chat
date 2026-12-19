@@ -164,7 +164,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get renameDevice => '修改设备名称';
 
   @override
-  String get homeHeadline => '在设备之间，轻松传文件';
+  String get homeHeadline => '分享文件和消息';
 
   @override
   String get homeHeadlineCompact => '在设备之间，\n轻松传文件';
@@ -173,7 +173,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sessionReady => '你的会话已准备好';
 
   @override
-  String get findDevicesDetail => '连接同一个 Wi-Fi，选择附近的会话。';
+  String get findDevicesDetail => '输入地址，或选择附近的设备。';
 
   @override
   String get homeDetail => '同一个 Wi-Fi，无需账号。文字和文件即刻互传。';
@@ -188,7 +188,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get createSession => '创建会话';
 
   @override
-  String get createSessionDetail => '让其他设备连接到这里，发送文字、图片和文件。';
+  String get createSessionDetail => '创建会话，让其他设备扫码加入。';
 
   @override
   String get creatingSession => '正在创建…';
@@ -211,7 +211,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get discoveryFailed => '暂时无法发现设备';
 
   @override
-  String get nearbyHint => '确认设备已创建会话，并连接同一个 Wi-Fi。\n也可以在下方输入地址加入。';
+  String get nearbyHint => '在同一 Wi-Fi 下创建会话后，设备会出现在这里。';
 
   @override
   String get enterAddress => '输入会话地址';
@@ -411,6 +411,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get textLinks => '文字与链接';
+
+  @override
+  String get latestMessages => '回到最新消息';
 
   @override
   String get sessionFiles => '会话文件';

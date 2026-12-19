@@ -40,29 +40,33 @@ class HistoryStore {
     return messages;
   }
 
+  /// 当前操作的错误交给调用者处理，下一次写入仍可继续。
+  Future<void> _enqueue(Future<void> Function() operation) {
+    final result = _queue.then((_) => operation());
+    _queue = result.catchError((Object _) {});
+    return result;
+  }
+
   Future<void> append(ChatMessage message) {
     final line = '${jsonEncode(message.toJson())}\n';
-    _queue = _queue.then(
-      (_) => file.writeAsString(line, mode: FileMode.append, flush: true),
-    );
-    return _queue;
+    return _enqueue(() async {
+      await file.writeAsString(line, mode: FileMode.append, flush: true);
+    });
   }
 
   /// 为新会话归档旧记录，文件本身仍保留在原来的文件目录。
   Future<void> archive() {
-    _queue = _queue.then((_) async {
+    return _enqueue(() async {
       if (!await file.exists()) return;
       final archiveDir = Directory('${file.parent.path}/history_archive');
       await archiveDir.create(recursive: true);
       await file.rename('${archiveDir.path}/${const Uuid().v4()}.jsonl');
     });
-    return _queue;
   }
 
   Future<void> clear() {
-    _queue = _queue.then((_) async {
+    return _enqueue(() async {
       if (await file.exists()) await file.delete();
     });
-    return _queue;
   }
 }

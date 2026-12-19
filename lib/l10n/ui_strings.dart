@@ -43,6 +43,7 @@ extension UiStrings on AppLocalizations {
       '等待主机确认': 'Waiting for host approval',
       '未找到文件分段': 'No file found in the upload',
       '需要 multipart/form-data': 'Expected multipart/form-data',
+      '文件大小不符': 'File size mismatch',
       '文件已被删除': 'The file has been deleted',
       '文件不存在': 'The file does not exist',
       '连接已断开': 'Disconnected',
