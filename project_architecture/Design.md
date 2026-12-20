@@ -38,8 +38,20 @@ lib/
 assets/web/index.html         网页端单页聊天界面（含 mascot 绘制脚本块）
 tool/mascot/render_icons.mjs  从 mascot 脚本块生成三个平台的应用图标 PNG
 android/ ios/ macos/ windows/  flutter create 生成，补充网络权限（windows/ 无需额外权限声明）
-.github/workflows/windows-release.yml  release 发布后在 windows-latest 构建 Windows x64 zip 并上传
+.github/workflows/packages.yml  GitHub Actions 并行构建 Android、macOS 和 Windows 安装包
 ```
+
+## 版本发布
+
+```
+推送 vX.Y.Z 标签或手动触发 → 校对 pubspec.yaml 版本 → Flutter 3.47.7
+  ├─ Ubuntu + Java 17 → flutter analyze → Android APK
+  ├─ macOS → lan_chat.app → ditto ZIP
+  └─ Windows x64 → Release 目录 → ZIP
+三个 Actions 构建产物 → 在发布机完成 APK 签名、生成 SHA256SUMS.txt → GitHub Release
+```
+
+三端使用同一提交。内置网页随 App 打包。工作流只上传构建产物，发布机使用保存在仓库外的 Android 签名密钥，按最终文件计算校验值。macOS 沿用 ad-hoc 签名，Windows 沿用未签名压缩包。
 
 ## 模块地图
 

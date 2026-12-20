@@ -1,0 +1,80 @@
+name: Build release packages
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Package ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: android
+            runner: ubuntu-latest
+          - platform: macos
+            runner: macos-latest
+          - platform: windows-x64
+            runner: windows-latest
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Read package version
+        shell: bash
+        run: |
+          tag="v$(sed -n 's/^version: *\([^+[:space:]]*\).*/\1/p' pubspec.yaml)"
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "$tag" ]]; then
+            echo "::error::The tag must match $tag in pubspec.yaml"
+            exit 1
+          fi
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v4
+        if: matrix.platform == 'android'
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.7
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Build Android APK
+        if: matrix.platform == 'android'
+        run: |
+          flutter analyze --no-pub
+          flutter build apk --release --no-pub
+          cp build/app/outputs/flutter-apk/app-release.apk "lan-chat-$TAG-android.apk"
+
+      - name: Build macOS app
+        if: matrix.platform == 'macos'
+        run: |
+          flutter build macos --release --no-pub
+          app="build/macos/Build/Products/Release/lan_chat.app"
+          ditto -c -k --sequesterRsrc --keepParent "$app" "lan-chat-$TAG-macos.zip"
+
+      - name: Build Windows x64 app
+        if: matrix.platform == 'windows-x64'
+        shell: pwsh
+        run: |
+          flutter build windows --release --no-pub
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath "lan-chat-$env:TAG-windows-x64.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.platform }}
+          path: lan-chat-v*-${{ matrix.platform }}.*
+          if-no-files-found: error
