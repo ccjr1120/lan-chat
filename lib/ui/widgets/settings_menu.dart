@@ -4,9 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../l10n/ui_strings.dart';
+import '../../updates/app_updates.dart';
 import '../theme.dart';
 import '../theme_controller.dart';
-import 'mac_updates.dart';
 
 /// 首页 / 聊天页右上角共享设置入口：主题与界面语言。
 ///
@@ -113,12 +113,12 @@ class SettingsMenu extends StatelessWidget {
     final zh = l10n.localeName.startsWith('zh');
     final updateLabel = zh ? '更新至' : 'Update to';
     return ListenableBuilder(
-      listenable: Listenable.merge([MacUpdates.version, MacUpdates.automatic]),
+      listenable: Listenable.merge([AppUpdates.version, AppUpdates.automatic]),
       builder: (_, _) => PopupMenuButton<VoidCallback>(
         position: PopupMenuPosition.under,
         tooltip: l10n.settings,
         icon: Badge(
-          isLabelVisible: MacUpdates.version.value.isNotEmpty,
+          isLabelVisible: AppUpdates.version.value.isNotEmpty,
           child: const Icon(LucideIcons.settings2, size: 21),
         ),
         onSelected: (apply) => apply(),
@@ -153,20 +153,22 @@ class SettingsMenu extends StatelessWidget {
               selected: locale?.languageCode == currentLanguage,
               onSelected: () => preferences.onLocaleChanged(locale),
             ),
-          if (Platform.isMacOS) ...[
+          if (AppUpdates.supported) ...[
             const PopupMenuDivider(),
             option(
-              label: MacUpdates.version.value.isEmpty
+              label: AppUpdates.version.value.isEmpty
                   ? (zh ? '检查更新' : 'Check for Updates')
-                  : '$updateLabel v${MacUpdates.version.value}',
+                  : '$updateLabel v${AppUpdates.version.value}',
               icon: LucideIcons.refreshCw,
               selected: false,
-              onSelected: MacUpdates.check,
+              onSelected: AppUpdates.check,
             ),
             option(
-              label: zh ? '自动下载，退出时安装' : 'Download and install on quit',
-              selected: MacUpdates.automatic.value,
-              onSelected: MacUpdates.toggle,
+              label: Platform.isAndroid
+                  ? (zh ? '自动下载更新' : 'Download updates automatically')
+                  : (zh ? '自动下载，退出时安装' : 'Download and install on quit'),
+              selected: AppUpdates.automatic.value,
+              onSelected: AppUpdates.toggle,
             ),
           ],
         ],

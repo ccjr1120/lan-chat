@@ -57,7 +57,7 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     unawaited(_refreshSessions());
-    if (Platform.isMacOS) {
+    if (Platform.isMacOS || Platform.isWindows) {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
         final active = await widget.storage.sessions.active();
         if (mounted && !_away && active != null) await _resume(active);

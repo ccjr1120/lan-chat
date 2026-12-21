@@ -47,16 +47,19 @@ android/ ios/ macos/ windows/  flutter create 生成，补充网络权限（wind
 推送 vX.Y.Z 标签或手动触发 → 校对 pubspec.yaml 版本 → Flutter 3.47.7
   ├─ Ubuntu + Java 17 → flutter analyze → Android APK
   ├─ macOS → LAN Chat.app → arm64 DMG
-  └─ Windows x64 → LAN Chat.exe 与运行库 → ZIP
-三个 Actions 构建产物 → 在发布机完成 APK 签名、生成 SHA256SUMS.txt → GitHub Release
+  └─ Windows x64 → LAN Chat.exe 与运行库 → Inno Setup 6.7.4 → Setup.exe
+全部打包成功 → Actions 发布 Mac DMG 与 Sparkle 清单
+发布机 tool/publish.mjs → APK 发布签名 + Windows 安装器 → GitHub Release
+  → 核对资产摘要 → SHA256SUMS.txt → 已签名 updates.json
 ```
 
-三端使用同一提交。内置网页随 App 打包。工作流只上传构建产物，发布机使用保存在仓库外的 Android 签名密钥，按最终文件计算校验值。macOS 沿用 ad-hoc 签名，Windows 沿用未签名压缩包。
+三端使用同一提交。内置网页随 App 打包。发布机使用保存在仓库外的 Android 签名密钥，按最终文件计算校验值。macOS 沿用 ad-hoc 签名，Windows 安装器未使用 Authenticode，客户端安装前校验清单签名与文件摘要。
 
 ## 模块地图
 
 | 模块 | 文档 | 实现位置 |
 | --- | --- | --- |
+| updates | [modules/updates/Design.md](modules/updates/Design.md) | `lib/updates/` |
 | core | [modules/core/Design.md](modules/core/Design.md) | `lib/core/` |
 | storage | [modules/storage/Design.md](modules/storage/Design.md) | `lib/storage/` |
 | discovery | [modules/discovery/Design.md](modules/discovery/Design.md) | `lib/discovery/` |
@@ -68,6 +71,7 @@ android/ ios/ macos/ windows/  flutter create 生成，补充网络权限（wind
 ## 跨模块依赖
 
 ```
+app_ui ──> updates ──> core (TransferActivity)、系统安装程序、GitHub Releases
 app_ui ──> server(HostSession) ──> storage, discovery(LanBroadcaster), core
    │  └──> client(ClientSession) ──> storage, core
    └────> discovery(LanDiscovery)
@@ -197,8 +201,8 @@ packages.yml → Flutter macOS release → tool/macos/package.sh → ditto --arc
 
 ```
 启动 / 每 12 小时 / 手动检查 → Updates → Sparkle 2.11.0 → HTTPS appcast.xml
-设置菜单 ↔ MacUpdates ↔ lanchat/updates ↔ Updates → 菜单栏红点
-主机文件收发 / HTTP 响应流 / 客户端上传下载 → TransferActivity.busy → MacUpdates → Updates
+设置菜单 ↔ AppUpdates ↔ lanchat/updates ↔ Updates → 菜单栏红点
+主机文件收发 / HTTP 响应流 / 客户端上传下载 → TransferActivity.busy → AppUpdates → Updates
 签名验证 → 后台下载 → 退出安装或用户选择重启 → 传输结束后延迟两秒重启 → 恢复会话
 ```
 
@@ -214,6 +218,6 @@ vX.Y.Z 标签 → packages.yml → macOS ARM64 DMG 产物
   → GitHub Release → 比对远端 DMG 摘要 → GitHub Pages 发布 appcast.xml
 ```
 
-发布前同步递增 pubspec.yaml 的版本和构建号，后者对应 CFBundleVersion。v1.3.0 对应构建号 7，更新清单使用 releases/v1.3.0.md，DMG 内的应用为 LAN Chat.app。签名任务仅在版本标签上运行，签名步骤通过 Actions Secret SPARKLE_PRIVATE_KEY 与标准输入提供密钥，项目中仅包含公钥。客户端通过 https://ccjr1120.github.io/lan-chat/appcast.xml 获取已签名清单，使用完整 DMG 更新。发布阶段检查最新版本，避免旧构建覆盖新清单。
+发布前同步递增 pubspec.yaml 的版本和构建号，后者对应 CFBundleVersion。v1.4.0 对应构建号 8，更新清单使用 releases/v1.4.0.md，DMG 内的应用为 LAN Chat.app。签名任务仅在版本标签上运行，签名步骤通过 Actions Secret SPARKLE_PRIVATE_KEY 与标准输入提供密钥，项目中仅包含公钥。客户端通过 https://ccjr1120.github.io/lan-chat/appcast.xml 获取已签名清单，使用完整 DMG 更新。发布阶段检查最新版本，避免旧构建覆盖新清单。
 
 AppKit 从主线程加载窗口和菜单栏，原生桥接初始化使用 MainActor.assumeIsolated 保持同步，以便 Dart 启动时可以立即读取更新设置。

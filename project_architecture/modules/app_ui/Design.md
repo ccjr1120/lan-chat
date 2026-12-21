@@ -63,6 +63,8 @@ lib/l10n 的中英文 ARB 是 App 文案来源，Flutter gen-l10n 生成 AppLoca
 
 设置与在线设备弹出菜单共用主题化圆角、边框和柔和阴影；设置选中项使用品牌浅底。首页和宽度达到 560 的聊天标题栏使用 assets/lan.png 卡通蓝猫头像。等待确认和聊天空态使用线性图标。
 
-## Mac 自动更新
+## 应用更新
 
-MacUpdates 通过 lanchat/updates 同步原生版本、后台下载选项和 TransferActivity.busy，SettingsMenu 提供检查入口，推迟更新时由 ScaffoldMessenger 提示。
+AppUpdates 在 Mac 通过 lanchat/updates 同步原生版本、后台下载选项和 TransferActivity.busy，SettingsMenu 提供检查入口，推迟更新时由 ScaffoldMessenger 提示。
+
+Windows 和 Android 通过 lib/updates/app_updates.dart 的 version、automatic、check、toggle 复用菜单。Android 通过系统安装确认，Windows 在退出时安装或立即重启。

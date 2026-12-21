@@ -29,6 +29,6 @@
 - 模型 JSON 字段变更会影响 storage（历史兼容）、server、client 与 web_ui。
 - `ChatSession` 接口变更需要同步 `HostSession`、`ClientSession` 和 app_ui。
 
-## Mac 自动更新
+## 应用更新
 
 TransferActivity.during 使用计数器跟踪并发异步操作。serving 包装流并在流结束、取消或出错时释放计数。busy 仅在零与非零之间切换时通知。

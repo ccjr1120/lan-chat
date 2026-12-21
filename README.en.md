@@ -47,7 +47,15 @@ When the host returns to the home screen, the session ends. If other devices are
 
 Use the settings button on the home screen to change the device name, theme, or language. Theme and language follow the system by default. A changed device name takes effect the next time you create or join a session.
 
+## Windows and Android updates
+
+For the first upgrade, get the Windows x64 setup EXE or Android APK from [Releases](https://github.com/ccjr1120/lan-chat/releases/latest). Close the Windows app before installing and use the Start menu shortcut afterwards.
+
+Starting with 1.4.0, LAN Chat checks GitHub at launch and every 12 hours while running. Use Settings to check manually or disable automatic downloads. Installation waits for file transfers to finish. Windows installs on quit or restarts for a manual update. Android asks you to confirm installation in the foreground. Only update checks and downloads use GitHub. Messages and shared files stay on the local network.
+
 ## Network permissions
+
+On Android, select Update in Settings and allow installs from LAN Chat if prompted. Return to the app to confirm installation. Windows installs for the current user without administrator rights.
 
 On Mac and iPhone, allow LAN Chat to access the local network to find and connect to nearby devices.
 
