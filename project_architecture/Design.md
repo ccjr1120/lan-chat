@@ -207,3 +207,17 @@ packages.yml → Flutter macOS release → tool/macos/package.sh → ditto --arc
 ```
 
 Sparkle 通过 Swift Package Manager 固定版本。沙盒使用 Installer Launcher XPC 和 spks、spki 两个服务，复用已有网络客户端权限。更新清单绑定应用标识，清单与 DMG 使用独立的 Sparkle Ed25519 签名。关闭窗口保持运行，退出才触发已下载更新的安装。
+
+### 版本发布与签名
+
+```
+vX.Y.Z 标签 → packages.yml → macOS ARM64 DMG 产物
+  → 独立签名任务 → 固定校验值的 Sparkle 2.11.0 工具
+  → generate_appcast（DMG + 可选 releases/vX.Y.Z.md）
+  → sign_update 验证清单与 DMG → 校验 bundle ID、地址与构建号
+  → GitHub Release → 比对远端 DMG 摘要 → GitHub Pages 发布 appcast.xml
+```
+
+发布前同步递增 pubspec.yaml 的版本和构建号，后者对应 CFBundleVersion。签名任务仅在版本标签上运行，签名步骤通过 Actions Secret SPARKLE_PRIVATE_KEY 与标准输入提供密钥，项目中仅包含公钥。客户端通过 https://ccjr1120.github.io/lan-chat/appcast.xml 获取已签名清单，使用完整 DMG 更新。发布阶段检查最新版本，避免旧构建覆盖新清单。
+
+AppKit 从主线程加载窗口和菜单栏，原生桥接初始化使用 MainActor.assumeIsolated 保持同步，以便 Dart 启动时可以立即读取更新设置。

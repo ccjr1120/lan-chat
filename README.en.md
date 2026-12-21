@@ -66,3 +66,7 @@ Every new session starts empty. Previous history remains archived locally on the
 **Is the connection encrypted?**
 
 The connection uses plain HTTP and WebSocket and does not provide end-to-end encryption. Use it on a trusted local network. Join approval controls access to the session; it does not encrypt traffic.
+
+## Mac updates
+
+Starting in 1.2.0, LAN Chat checks at launch and every 12 hours. Use Settings or right-click the menu bar cat to check manually. Automatic downloads and installation on quit can be disabled in Settings. Closing the window keeps LAN Chat running. If you choose to restart for an update during a file transfer, the app waits for transfers to finish.

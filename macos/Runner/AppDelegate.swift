@@ -14,14 +14,14 @@ class AppDelegate: FlutterAppDelegate {
       button.image?.isTemplate = true
       button.setAccessibilityLabel("LAN Chat")
       button.toolTip = "LAN Chat"
-      Updates.shared.attach(to: button)
+      MainActor.assumeIsolated { Updates.shared.attach(to: button) }
       button.target = self
       button.action = #selector(statusClick(_:))
       button.sendAction(on: [.leftMouseUp, .rightMouseUp])
     }
   }
 
-  @objc private func statusClick(_ sender: NSStatusBarButton) {
+  @MainActor @objc private func statusClick(_ sender: NSStatusBarButton) {
     guard NSApp.currentEvent?.type == .rightMouseUp else {
       showChat()
       return
