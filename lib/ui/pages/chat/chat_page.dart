@@ -19,7 +19,6 @@ import '../../format.dart';
 import '../../theme.dart';
 import '../../widgets/feature_icon.dart';
 import '../../widgets/host_address_card.dart';
-import '../../widgets/mascot.dart';
 import '../../widgets/message_bubble.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/workspace_panel.dart';
@@ -475,11 +474,7 @@ class _ChatPageState extends State<ChatPage> {
     if (s.status == SessionStatus.pending) {
       return _CenteredState(
         icon: LucideIcons.hourglass,
-        art: MascotLoader(
-          anim: MascotAnim.blink,
-          size: 96,
-          semanticLabel: context.l10n.awaitingApproval,
-        ),
+        art: const CircularProgressIndicator.adaptive(),
         title: context.l10n.awaitingApproval,
         detail: context.l10n.approvalPendingDetail,
       );
@@ -504,7 +499,7 @@ class _ChatPageState extends State<ChatPage> {
     if (messages.isEmpty && outgoing.isEmpty) {
       return _CenteredState(
         icon: LucideIcons.messagesSquare,
-        art: const MascotLoader(anim: MascotAnim.sleep, size: 96),
+        art: Image.asset('assets/lan.png', width: 80, height: 80),
         title: _canSend
             ? context.l10n.startSharing
             : context.l10n.preparingSession,

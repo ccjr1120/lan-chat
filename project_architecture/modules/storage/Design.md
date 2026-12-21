@@ -24,7 +24,7 @@
 ## 公开接口
 
 - `SettingsStore.setDeviceName()`、`setAccessMode()`、`setThemeMode(String)`。
-- `HistoryStore.load({limit})`、`append()`、`archive()`、`clear()`。
+- `HistoryStore.load({limit})`、`append()`、`clear()`。
 - `FileStore.fileFor(meta)`、`dirFor(id)`、`save(id, name, write, expectedSize?)`、`importStream(id, name, source, onProgress?)`，以及 `sanitizeId` / `sanitizeFileName`。
 
 `FileStore.importStream` 等待每个数据块写入完成再读取下一块。下载调用 `save` 提供预期大小，写入或校验失败时清理本次临时文件。HistoryStore 的串行队列独立处理每个操作的错误，调用者得到异常，后续操作仍可执行。
@@ -43,4 +43,4 @@
 
 settings.json 新增 themeMode 字符串，仅接受 system / light / dark，缺失或非法值回退 system；旧设备身份、名称与访问方式保持原值。setThemeMode 校验选项后通知 UI 并保存。locale 字符串仅接受 system / zh / en，缺失或非法值回退 system（跟随系统 locale）；setLocale 校验后通知 UI 并保存。
 
-每次创建主机会话时，`HistoryStore.archive()` 串行等待已有写入后将当前记录移动到归档目录，新会话使用空的 `history.jsonl`；归档不会删除传输文件。
+SessionStore 从 history.jsonl 和 history_archive/*.jsonl 读取首条预览与时间。新会话分配独立 UUID 文件，清空只截断选中文件。sessions.json 串行原子保存最近成功连接的地址与当前会话 ID，客户端消息仍由主机提供。

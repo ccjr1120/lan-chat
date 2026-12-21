@@ -5,6 +5,11 @@ class MainFlutterWindow: NSWindow {
   private var windowChannel: FlutterMethodChannel?
   private var appearanceObservation: NSKeyValueObservation?
 
+  // Both the red close button and Command-W go through performClose.
+  override func performClose(_ sender: Any?) {
+    orderOut(sender)
+  }
+
   override func awakeFromNib() {
     let flutterViewController = FlutterViewController()
     let windowFrame = self.frame

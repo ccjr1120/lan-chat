@@ -7,7 +7,7 @@
 // 输出（文件名不变，Contents.json 不改）：
 // - Android mipmap-*/ic_launcher.png：猫脸 + 圆角底板，透明背景；
 // - iOS AppIcon.appiconset：满版不透明（belly 底色 + 猫脸，不画底板，由系统裁圆角），RGB 无 alpha；
-// - macOS AppIcon.appiconset：约 10% 透明边距，内部为底板 + 猫脸；
+// macOS 使用独立矢量图标，见 tool/macos/render.mjs。
 // - Windows runner/resources/app_icon.ico：与 Android 相同样式，16–256px 多尺寸 PNG 条目。
 // 每个尺寸按真实像素绘制，小于 64px 时使用 mini 细节。
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -132,12 +132,6 @@ for (const image of iosImages) {
   iosDone.add(image.filename);
   const px = Math.round(parseFloat(image.size) * parseFloat(image.scale));
   write(`${iosDir}/${image.filename}`, px, 'full');
-}
-
-// macOS
-const macDir = 'macos/Runner/Assets.xcassets/AppIcon.appiconset';
-for (const px of [16, 32, 64, 128, 256, 512, 1024]) {
-  write(`${macDir}/app_icon_${px}.png`, px, 'mac');
 }
 
 // Windows：多尺寸 PNG 封装为 ICO（Vista+ 支持 PNG 条目），与 Android 同为圆角底板、透明背景。

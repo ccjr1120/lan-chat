@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="sea" x2=".45" y2="1">
+      <stop stop-color="#47e3e0"/><stop offset=".46" stop-color="#178aea"/><stop offset="1" stop-color="#2442bc"/>
+    </linearGradient>
+    <linearGradient id="ice" x2="0" y2="1">
+      <stop stop-color="#fff"/><stop offset="1" stop-color="#e0f5ff"/>
+    </linearGradient>
+    <linearGradient id="edge" x2="0" y2="1">
+      <stop stop-color="#ffffff" stop-opacity=".7"/><stop offset="1" stop-color="#ffffff" stop-opacity=".06"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="180%">
+      <feDropShadow dx="0" dy="20" stdDeviation="19" flood-color="#0a234e" flood-opacity=".29"/>
+    </filter>
+  </defs>
+  <rect x="102" y="102" width="820" height="820" rx="190" fill="url(#sea)" filter="url(#shadow)"/>
+  <rect x="108" y="108" width="808" height="808" rx="184" fill="none" stroke="url(#edge)" stroke-width="9"/>
+  <path fill="url(#ice)" filter="url(#shadow)" d="M512 248C342 248 211 355 211 495c0 77 41 143 112 191l-26 88q-5 18 14 11l134-51q33 6 67 6c170 0 301-106 301-245S682 248 512 248Z"/>
+  <g fill="none" stroke-width="55" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke="#078fc8" d="M380 439h258l-72-72"/>
+    <path stroke="#2852c7" d="M644 549H386l72 72"/>
+  </g>
+</svg>

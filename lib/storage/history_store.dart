@@ -2,8 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:uuid/uuid.dart';
-
 import '../core/models/chat_message.dart';
 
 /// 主机聊天记录：JSON Lines 格式，每行一条 [ChatMessage]，只追加写入。
@@ -54,19 +52,9 @@ class HistoryStore {
     });
   }
 
-  /// 为新会话归档旧记录，文件本身仍保留在原来的文件目录。
-  Future<void> archive() {
-    return _enqueue(() async {
-      if (!await file.exists()) return;
-      final archiveDir = Directory('${file.parent.path}/history_archive');
-      await archiveDir.create(recursive: true);
-      await file.rename('${archiveDir.path}/${const Uuid().v4()}.jsonl');
-    });
-  }
-
   Future<void> clear() {
     return _enqueue(() async {
-      if (await file.exists()) await file.delete();
+      await file.writeAsString('', flush: true);
     });
   }
 }

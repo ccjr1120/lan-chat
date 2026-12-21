@@ -2,20 +2,20 @@
 
 ## 路由与入口
 
-`MaterialApp.home` 打开 `HomePage(storage)`。实现位于 `lib/ui/pages/home/home_page.dart`，照片、文档和纸飞机由同目录的 `sharing_art.dart` 使用 CustomPainter 本地绘制。
+`MaterialApp.home` 打开 `HomePage(storage)`。实现位于 `lib/ui/pages/home/home_page.dart`。
 
 ## 页面结构
 
-- 顶部为蓝猫标志、产品名、当前设备名和设置菜单。设备名随设置更新。
+- 顶部为双箭头气泡标志、产品名、当前设备名和设置菜单。设备名随设置更新。
 - 宽度达到 800 时，在最大宽度 940 内左右并排显示创建区和加入区。窄屏按上下顺序排列，最大宽度 520。键盘弹起或内容超高时整页可滚动。
-- 创建区使用蓝色渐变和白色按钮。点击「创建会话」后按钮显示猫爪加载动画。启动失败时就地提示，允许重试。
+- 创建按钮下按时间展示本机记录与远端地址。启动失败时就地提示，允许重试。
 - 加入区始终显示地址输入框，接受 IP、带端口的主机和完整 HTTP 地址。回车或箭头提交，无效地址就地提示。下方是附近设备列表，显示主机名和地址，点击整行即可加入。搜索中、发现失败时仍能手动连接，刷新按钮可重启发现。
 
 ## 数据来源与交互
 
 ```
 首页可见 → LanDiscovery.start → mDNS 解析 → 过滤本机 → 刷新附近会话
-创建会话 → HostSession.start → 归档旧记录 → 聊天页自动展示邀请
+创建 / 点选本机会话 → SessionStore.history → HostSession.start → 聊天页自动展示邀请
 点选附近会话或输入地址 → ClientSession.connect → /api/info → /ws
 返回首页 → 结束主机或断开客户端 → 恢复发现
 ```

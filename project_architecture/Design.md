@@ -112,7 +112,7 @@ token 通过 `?token=` 或 `Authorization: Bearer` 传递。它只在对应 WS �
 
 ## 关键架构决策
 
-1. **主机为唯一事实来源**：消息 ID、时间戳由主机分配，写入 `history.jsonl` 后广播；客户端不持久化聊天记录，重连后由 `history` 全量覆盖。
+1. **主机为唯一事实来源**：消息 ID、时间戳由主机分配，写入对应的 JSONL 文件 后广播；客户端不持久化聊天记录，重连后由 `history` 全量覆盖。
 2. **访问控制**（主机可随时切换，持久化在设置中）：
    - 无需认证（`open`）：hello 后直接加入。
    - 需确认（`approval`）：hello 后进入 pending，主机 App 弹窗确认；同意后该设备 ID 在本次服务运行期间免确认（断线重连不重复弹窗），拒绝则发送 `rejected` 并断开。切换到 `open` 时，等待中的请求全部放行。
@@ -142,7 +142,7 @@ token 通过 `?token=` 或 `Authorization: Bearer` 传递。它只在对应 WS �
 
 App 在 `lib/app.dart` 配置 Material 3 明暗主题。SettingsMenu 提供设备名称、主题和界面语言设置。设备名在下次创建或加入会话时生效，主题与语言默认跟随系统，选择经 SettingsStore 保存。AppColors 与网页 CSS 变量统一主色、正文、分隔线与消息气泡配色，网页可以通过设置菜单覆盖系统主题。
 
-App 包含首页和聊天页。首页允许直接创建、手动输入地址或通过 mDNS 点选附近会话。创建时归档旧记录，新会话从空记录开始，保留原有文件。主机首次进入时自动展示二维码，其他设备加入或本机发起分享后收起，顶栏可以再次打开。聊天页与内置网页均能查看会话文件、返回最新消息。主机离开时结束会话，有其他设备在线时先确认。
+App 包含首页和聊天页。首页允许直接创建、手动输入地址或通过 mDNS 点选附近会话。每个本机会话使用独立记录文件，首页提供最近会话列表。主机首次进入时自动展示二维码，其他设备加入或本机发起分享后收起，顶栏可以再次打开。聊天页与内置网页均能查看会话文件、返回最新消息。主机离开时结束会话，有其他设备在线时先确认。
 
 首页与聊天页共享 WorkspaceBackground。首页使用统一的品牌和设备栏，宽屏双列，窄屏单列。macOS 保留原生窗口标题与按钮，`lanchat/window` 的 `setStyle` 同步本地化产品名和窗口主题。
 
@@ -153,7 +153,7 @@ App 微动效统一为 200ms easeOutCubic，集中在 `lib/ui/widgets/motion.dar
 ```
 附近发现 / 手动地址 → ClientSession → 主机 /ws → 会话历史与在线设备
 主机本地文件 / HTTP 上传 → FileStore 分块写入 → 同目录改名
-文字 / 已保存文件 → history.jsonl 串行写入 → 消息快照与文件索引 → 广播
+文字 / 已保存文件 → 对应 JSONL 串行写入 → 消息快照与文件索引 → 广播
 App / 网页 → 当前已同步消息 → 会话文件列表 → 按需打开或下载
 App 下载 → 独立临时文件 → 核对字节数 → 改名 → 打开或分享
 ```
@@ -162,19 +162,19 @@ App 下载 → 独立临时文件 → 核对字节数 → 改名 → 打开或�
 
 ## 吉祥物与加载动画
 
-品牌形象为几何化蓝猫，纯 Canvas 程序化绘制，无位图素材、不联网。几何、调色板（light / dark）、帧表（A 眨眼抖耳 blink 1.6s、B 猫爪拨球 paw 1.2s、C 尾巴进度 tail、D 睡觉打呼 sleep 2.4s）与 animParams 公式只在两处实现，并要求逐行一致：网页端 `assets/web/index.html` 的 `/* mascot:begin */ … /* mascot:end */` 脚本块，以及 App 端 `lib/ui/widgets/mascot_painter.dart` 的 CustomPainter 移植。两处函数名相同，修改任意一端须同步另一端。
+网页与传输进度使用几何化蓝猫，纯 Canvas 程序化绘制，无位图素材、不联网。几何、调色板（light / dark）、帧表（A 眨眼抖耳 blink 1.6s、B 猫爪拨球 paw 1.2s、C 尾巴进度 tail、D 睡觉打呼 sleep 2.4s）与 animParams 公式只在两处实现，并要求逐行一致：网页端 `assets/web/index.html` 的 `/* mascot:begin */ … /* mascot:end */` 脚本块，以及 App 端 `lib/ui/widgets/mascot_painter.dart` 的 CustomPainter 移植。两处函数名相同，修改任意一端须同步另一端。
 
 | 点位 | App | 网页端 |
 | --- | --- | --- |
-| A | 聊天页「等待主机确认」 | 遮罩「正在连接主机…」「等待主机确认」 |
-| B | 首页「创建会话」按钮内 18px mini | — |
+| A | 系统进度指示器 | 遮罩「正在连接主机…」「等待主机确认」 |
+| B | 系统进度指示器 | — |
 | C | 文件下载与发送进度（真实进度） | 上传进度（真实 sent/size）；下载走浏览器原生下载，无进度来源 |
-| D | 聊天页空态 | 消息列表空态 |
-| 品牌 | 首页设备栏 | favicon（运行时生成的 data URI）、头部标题旁 logo |
+| D | 双箭头气泡 | 消息列表空态 |
+| 品牌 | 双箭头气泡 | favicon（运行时生成的 data URI）、头部标题旁 logo |
 
 减少动态效果（App `disableAnimations`、网页 `prefers-reduced-motion`）时 A/B/D 显示静态帧，C 仍跟随真实进度；不可见时不绘制（App 由 TickerMode 停止，网页 rAF 循环只画可见画布，无可见画布即停止）。
 
-应用图标：项目不使用 flutter_launcher_icons。`tool/mascot/render_icons.mjs` 截取 index.html 的 mascot 块，用外部只读的 @napi-rs/canvas（`CANVAS_MODULE` 环境变量指定）按真实像素绘制，原地覆盖 Android `mipmap-*/ic_launcher.png`、iOS / macOS `AppIcon.appiconset` 中的 PNG（Contents.json 不变），并生成 Windows `windows/runner/resources/app_icon.ico`（16–256px PNG 条目，样式同 Android）；小于 64px 使用 mini 细节，iOS 图标为不透明 RGB。运行：`CANVAS_MODULE=/path/to/@napi-rs/canvas node tool/mascot/render_icons.mjs`。
+应用图标：项目不使用 flutter_launcher_icons。`tool/mascot/render_icons.mjs` 截取 index.html 的 mascot 块，用外部只读的 @napi-rs/canvas（`CANVAS_MODULE` 环境变量指定）按真实像素绘制，原地覆盖 Android `mipmap-*/ic_launcher.png`、iOS `AppIcon.appiconset` 中的 PNG（Contents.json 不变），并生成 Windows `windows/runner/resources/app_icon.ico`（16–256px PNG 条目，样式同 Android）；小于 64px 使用 mini 细节，iOS 图标为不透明 RGB。运行：`CANVAS_MODULE=/path/to/@napi-rs/canvas node tool/mascot/render_icons.mjs`。
 
 ## 中英文本地化
 
@@ -185,3 +185,14 @@ macOS / iOS 使用 en.lproj 与 zh-Hans.lproj 的 InfoPlist.strings 本地化显
 网页端保持单 HTML 离线自包含，内联中英文词典，默认按 navigator.languages 选择支持语言（其他语言回退英文），也可在头部设置菜单固定为中文 / 英文并即时重渲染，不刷新页面、不断开连接；静态标签、可访问名称、状态提示与日期一起本地化。协议与上传 / 下载逻辑继续沿用现有实现。
 
 参考：[Flutter 官方本地化](https://docs.flutter.dev/ui/internationalization)。具体实现及影响见 app_ui、storage、web_ui 模块文档。
+
+## macOS 窗口和安装包
+
+```
+关窗 / ⌘W → MainFlutterWindow.orderOut → 保留 Flutter 路由、主机服务和客户端连接
+菜单栏 / Dock → AppDelegate → 显示原窗口
+启动 → HomePage → SessionStore.active → HostSession（指定 JSONL）或 ClientSession（重连）
+主动返回 → 清除活动标记 → 首页最近会话
+tool/macos/lan.svg → render.mjs（@resvg/resvg-js 2.6.2）→ AppIcon、assets/lan.png
+packages.yml → Flutter macOS release → pkgbuild / hdiutil → PKG 和 DMG
+```

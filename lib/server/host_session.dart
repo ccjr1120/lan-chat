@@ -9,6 +9,7 @@ import '../core/models/peer.dart';
 import '../core/session/chat_session.dart';
 import '../discovery/lan_discovery.dart';
 import '../storage/app_storage.dart';
+import '../storage/history_store.dart';
 import 'client_connection.dart';
 import 'lan_server.dart';
 import 'network_addresses.dart';
@@ -41,8 +42,7 @@ class HostSession extends ChatSession {
   List<JoinRequest> get pendingRequests => server.pendingRequests;
 
   /// 创建并启动主机会话；端口监听失败时抛出异常。
-  static Future<HostSession> start(AppStorage storage) async {
-    await storage.history.archive();
+  static Future<HostSession> start(AppStorage storage, HistoryStore history) async {
     final settings = storage.settings;
     final server = LanServer(
       host: Peer(
@@ -50,7 +50,7 @@ class HostSession extends ChatSession {
         name: settings.deviceName,
         platform: PeerPlatform.host,
       ),
-      history: storage.history,
+      history: history,
       files: storage.files,
       accessMode: settings.accessMode,
     );

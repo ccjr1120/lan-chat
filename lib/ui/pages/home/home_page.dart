@@ -1,9 +1,12 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../client/client_session.dart';
+import '../../../storage/session_store.dart';
+import '../../../core/session/chat_session.dart';
 import '../../../discovery/lan_discovery.dart';
 import '../../../l10n/ui_strings.dart';
 import '../../../server/host_session.dart';
@@ -11,12 +14,9 @@ import '../../../storage/app_storage.dart';
 import '../../theme.dart';
 import '../../widgets/feature_icon.dart';
 import '../../widgets/join_request_dialog.dart';
-import '../../widgets/mascot.dart';
-import '../../widgets/motion.dart';
 import '../../widgets/settings_menu.dart';
 import '../../widgets/workspace_panel.dart';
 import '../chat/chat_page.dart';
-import 'sharing_art.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key, required this.storage});
@@ -29,6 +29,18 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   HostSession? _host;
+  List<RecentSession> _recent = const [];
+
+  Future<void> _refreshSessions() async {
+    final entries = await widget.storage.sessions.recent();
+    if (mounted) setState(() => _recent = entries);
+  }
+
+  Future<void> _resume(RecentSession item) {
+    final address = item.address;
+    if (address == null) return _createSession(item.id);
+    return _connect(address.host, address.port, name: item.label);
+  }
   bool _starting = false;
   String? _hostError;
   final TextEditingController _manualAddress = TextEditingController();
@@ -43,6 +55,13 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
+    unawaited(_refreshSessions());
+    if (Platform.isMacOS) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        final active = await widget.storage.sessions.active();
+        if (mounted && !_away && active != null) await _resume(active);
+      });
+    }
     _discovery.ownDeviceId = widget.storage.settings.deviceId;
     _lifecycle = AppLifecycleListener(
       onHide: () {
@@ -69,6 +88,8 @@ class _HomePageState extends State<HomePage> {
       _away = false;
       _starting = false;
     });
+    unawaited(widget.storage.sessions.select(null));
+    unawaited(_refreshSessions());
     if (!_hidden) unawaited(_discovery.start());
   }
 
@@ -83,7 +104,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   /// 创建会话后直接进入聊天页；离开聊天页即结束会话。
-  Future<void> _createSession() async {
+  Future<void> _createSession([String? existing]) async {
     if (_away) return;
     _leaveHome();
     setState(() {
@@ -92,7 +113,19 @@ class _HomePageState extends State<HomePage> {
     });
     HostSession? host;
     try {
-      host = await HostSession.start(widget.storage);
+      final sessions = widget.storage.sessions;
+      final id = existing ?? sessions.newId();
+      final history = sessions.history(id);
+      if (existing == null) await history.file.create(exclusive: true);
+      try {
+        host = await HostSession.start(widget.storage, history);
+      } catch (_) {
+        if (existing == null && await history.file.length() == 0) {
+          await history.file.delete();
+        }
+        rethrow;
+      }
+      unawaited(sessions.select(id));
     } catch (e) {
       if (mounted) setState(() => _hostError = e.toString());
     }
@@ -157,6 +190,13 @@ class _HomePageState extends State<HomePage> {
       port: port,
       hostName: name,
     );
+    void remember() {
+      if (session.status != SessionStatus.connected) return;
+      session.removeListener(remember);
+      final uri = Uri(scheme: 'http', host: host, port: port);
+      unawaited(widget.storage.sessions.joined(uri, session.title));
+    }
+    session.addListener(remember);
     unawaited(session.connect());
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -222,9 +262,7 @@ class _HomePageState extends State<HomePage> {
                         children: [
                           Row(
                             children: [
-                              const ExcludeSemantics(
-                                child: MascotLogo(size: 46),
-                              ),
+                              Image.asset('assets/lan.png', width: 48, height: 48),
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Column(
@@ -247,35 +285,20 @@ class _HomePageState extends State<HomePage> {
                             ],
                           ),
                           SizedBox(height: wide ? 24 : 18),
-                          FadeSlideIn(
-                            child: wide
-                                ? IntrinsicHeight(
-                                    child: Row(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
-                                      children: [
-                                        Expanded(
-                                          flex: 46,
-                                          child: _createPanel(true),
-                                        ),
-                                        const SizedBox(width: 18),
-                                        Expanded(
-                                          flex: 54,
-                                          child: _joinPanel(true),
-                                        ),
-                                      ],
-                                    ),
-                                  )
-                                : Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: [
-                                      _createPanel(false),
-                                      const SizedBox(height: 14),
-                                      _joinPanel(false),
-                                    ],
-                                  ),
-                          ),
+                          if (wide)
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(child: _sessionsPanel()),
+                                const SizedBox(width: 22),
+                                Expanded(child: _joinPanel(true)),
+                              ],
+                            )
+                          else ...[
+                            _sessionsPanel(),
+                            const SizedBox(height: 16),
+                            _joinPanel(false),
+                          ],
                         ],
                       ),
                     ),
@@ -289,85 +312,70 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _createPanel(bool wide) {
+  Widget _sessionsPanel() {
     final l = context.l10n;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final text = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          l.homeHeadline,
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: wide ? 29 : 22,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -.65,
-            height: 1.2,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          l.createSessionDetail,
-          style: const TextStyle(
-            color: Color(0xFFE9EEFF),
-            fontSize: 14,
-            height: 1.5,
-          ),
-        ),
-      ],
-    );
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(26),
-        gradient: LinearGradient(
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
-          colors: dark
-              ? const [Color(0xFF354EAF), Color(0xFF1C3078)]
-              : const [Color(0xFF526FF6), Color(0xFF2744C4)],
-        ),
-      ),
+    final theme = Theme.of(context).textTheme;
+    final zh = l.localeName.startsWith('zh');
+    final local = MaterialLocalizations.of(context);
+    return Card(
       child: Padding(
-        padding: EdgeInsets.all(wide ? 32 : 21),
+        padding: const EdgeInsets.all(22),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            if (wide) ...[
-              const SharingArt(height: 154),
-              const SizedBox(height: 20),
-              text,
-            ] else
-              Row(
-                children: [
-                  Expanded(flex: 3, child: text),
-                  const SizedBox(width: 4),
-                  const Expanded(flex: 2, child: SharingArt(height: 104)),
-                ],
-              ),
-            if (_hostError != null) ...[
-              const SizedBox(height: 12),
-              Text(
-                l.startFailed(l.diagnostic(_hostError!)),
-                style: const TextStyle(color: Colors.white),
-              ),
-            ],
-            SizedBox(height: wide ? 26 : 16),
             FilledButton.icon(
-              style: FilledButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: const Color(0xFF2646C6),
-              ),
-              onPressed: _starting ? null : _createSession,
+              onPressed: _starting ? null : () => _createSession(),
               icon: _starting
-                  ? const MascotLoader(
-                      anim: MascotAnim.paw,
-                      size: 18,
-                      mini: true,
-                    )
-                  : const Icon(LucideIcons.plus, size: 20),
+                  ? const SizedBox.square(dimension: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(LucideIcons.plus, size: 19),
               label: Text(_starting ? l.creatingSession : l.createSession),
             ),
+            if (_hostError != null)
+              Text(l.startFailed(l.diagnostic(_hostError!)),
+                  style: TextStyle(color: AppColors.of(context).danger)),
+            const SizedBox(height: 24),
+            Text(zh ? '最近会话' : 'Recent sessions', style: theme.titleMedium),
+            const SizedBox(height: 8),
+            if (_recent.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 32),
+                child: Column(children: [
+                  Icon(LucideIcons.messagesSquare, size: 32,
+                      color: AppColors.of(context).textSecondary),
+                  const SizedBox(height: 12),
+                  Text(zh ? '还没有会话' : 'No recent sessions', style: theme.bodySmall),
+                ]),
+              )
+            else
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 360),
+                child: ListView.separated(
+                  primary: false,
+                  shrinkWrap: true,
+                  itemCount: _recent.length,
+                  separatorBuilder: (_, _) => const Divider(height: 1, indent: 54),
+                  itemBuilder: (_, index) {
+                    final entry = _recent[index];
+                    final address = entry.address;
+                    final title = entry.label;
+                    final date = local.formatShortDate(entry.date);
+                    final time = local.formatTimeOfDay(TimeOfDay.fromDateTime(entry.date));
+                    return ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: FeatureIcon(icon: address == null
+                          ? LucideIcons.messagesSquare : LucideIcons.radio),
+                      title: Text(title == null || title.isEmpty ? l.mySession : title,
+                          maxLines: 1, overflow: TextOverflow.ellipsis),
+                      subtitle: Text(address == null ? '${l.mySession} · $date $time'
+                          : address.authority, style: theme.bodySmall,
+                          maxLines: 1, overflow: TextOverflow.ellipsis),
+                      trailing: const Icon(LucideIcons.chevronRight, size: 16),
+                      onTap: () => _resume(entry),
+                    );
+                  },
+                ),
+              ),
           ],
         ),
       ),
@@ -379,13 +387,13 @@ class _HomePageState extends State<HomePage> {
     final theme = Theme.of(context).textTheme;
     return Card(
       child: Padding(
-        padding: EdgeInsets.all(wide ? 32 : 20),
+        padding: EdgeInsets.all(wide ? 22 : 20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
               l.joinSession,
-              style: theme.titleLarge?.copyWith(fontSize: wide ? 25 : 21),
+              style: theme.titleLarge?.copyWith(fontSize: wide ? 20 : 19),
             ),
             const SizedBox(height: 6),
             Text(l.findDevicesDetail, style: theme.bodySmall),
