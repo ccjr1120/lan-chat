@@ -1,23 +1,33 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
   <defs>
-    <linearGradient id="sea" x2=".45" y2="1">
-      <stop stop-color="#47e3e0"/><stop offset=".46" stop-color="#178aea"/><stop offset="1" stop-color="#2442bc"/>
+    <linearGradient id="tile" x2=".2" y2="1">
+      <stop stop-color="white"/><stop offset="1" stop-color="#dce6ff"/>
     </linearGradient>
-    <linearGradient id="ice" x2="0" y2="1">
-      <stop stop-color="#fff"/><stop offset="1" stop-color="#e0f5ff"/>
+    <linearGradient id="fur" x2=".2" y2="1">
+      <stop stop-color="#799dff"/><stop offset=".58" stop-color="#4f6ff0"/><stop offset="1" stop-color="#344cc6"/>
     </linearGradient>
-    <linearGradient id="edge" x2="0" y2="1">
-      <stop stop-color="#ffffff" stop-opacity=".7"/><stop offset="1" stop-color="#ffffff" stop-opacity=".06"/>
+    <linearGradient id="iris" x2="0" y2="1">
+      <stop stop-color="#ffeda7"/><stop offset="1" stop-color="#ffba50"/>
     </linearGradient>
-    <filter id="shadow" x="-30%" y="-30%" width="160%" height="180%">
-      <feDropShadow dx="0" dy="20" stdDeviation="19" flood-color="#0a234e" flood-opacity=".29"/>
+    <filter id="shade" x="-30%" y="-30%" width="160%" height="180%">
+      <feDropShadow dx="0" dy="18" stdDeviation="18" flood-color="#1b3278" flood-opacity=".24"/>
     </filter>
+    <g id="eye">
+      <ellipse rx="54" ry="68" fill="url(#iris)"/>
+      <ellipse rx="24" ry="57" fill="#18254c"/>
+      <circle cx="-16" cy="-31" r="12" fill="white"/>
+    </g>
+    <g id="whiskers" stroke="#233264" stroke-linecap="round" stroke-width="13">
+      <path d="M338 606 175 567M332 639 164 633M337 674 185 699"/>
+    </g>
   </defs>
-  <rect x="102" y="102" width="820" height="820" rx="190" fill="url(#sea)" filter="url(#shadow)"/>
-  <rect x="108" y="108" width="808" height="808" rx="184" fill="none" stroke="url(#edge)" stroke-width="9"/>
-  <path fill="url(#ice)" filter="url(#shadow)" d="M512 248C342 248 211 355 211 495c0 77 41 143 112 191l-26 88q-5 18 14 11l134-51q33 6 67 6c170 0 301-106 301-245S682 248 512 248Z"/>
-  <g fill="none" stroke-width="55" stroke-linecap="round" stroke-linejoin="round">
-    <path stroke="#078fc8" d="M380 439h258l-72-72"/>
-    <path stroke="#2852c7" d="M644 549H386l72 72"/>
-  </g>
+  <rect x="102" y="102" width="820" height="820" rx="190" fill="url(#tile)" filter="url(#shade)"/>
+  <rect x="108" y="108" width="808" height="808" rx="184" stroke="#fff" stroke-opacity=".7" stroke-width="9" fill="none"/>
+  <path fill="url(#fur)" filter="url(#shade)" d="M210 526 242 242Q247 197 288 221L428 302Q512 284 596 302L736 221Q777 197 782 242L814 526C848 744 679 827 512 827S176 744 210 526Z"/>
+  <path fill="#edf3ff" d="M275 406 291 281 379 333Q313 361 275 406M749 406 733 281 645 333Q711 361 749 406"/>
+  <g fill="#354dc2" opacity=".45"><path d="M480 295Q512 290 544 295L532 373Q512 410 492 373Z"/><path d="M415 310 454 300 455 349Q443 377 429 349ZM609 310 570 300 569 349Q581 377 595 349Z"/></g>
+  <use href="#eye" x="393" y="552"/><use href="#eye" x="631" y="552"/>
+  <path fill="none" stroke="#1c2955" stroke-width="16" stroke-linecap="round" d="M512 654Q485 707 457 671M512 654Q539 707 567 671"/>
+  <path d="M483 618H541Q554 618 544 631L522 655Q512 665 502 655L480 631Q470 618 483 618" fill="#ffa2b6"/>
+  <use href="#whiskers"/><use href="#whiskers" transform="translate(1024 0) scale(-1 1)"/>
 </svg>

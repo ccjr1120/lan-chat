@@ -14,6 +14,7 @@ import '../../../storage/app_storage.dart';
 import '../../theme.dart';
 import '../../widgets/feature_icon.dart';
 import '../../widgets/join_request_dialog.dart';
+import '../../widgets/mascot.dart';
 import '../../widgets/settings_menu.dart';
 import '../../widgets/workspace_panel.dart';
 import '../chat/chat_page.dart';
@@ -262,7 +263,7 @@ class _HomePageState extends State<HomePage> {
                         children: [
                           Row(
                             children: [
-                              Image.asset('assets/lan.png', width: 48, height: 48),
+                              Image.asset('assets/lan.png', width: 62, height: 62),
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Column(
@@ -326,8 +327,7 @@ class _HomePageState extends State<HomePage> {
             FilledButton.icon(
               onPressed: _starting ? null : () => _createSession(),
               icon: _starting
-                  ? const SizedBox.square(dimension: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2))
+                  ? const MascotLoader(anim: MascotAnim.paw, size: 24, mini: true)
                   : const Icon(LucideIcons.plus, size: 19),
               label: Text(_starting ? l.creatingSession : l.createSession),
             ),
@@ -339,10 +339,9 @@ class _HomePageState extends State<HomePage> {
             const SizedBox(height: 8),
             if (_recent.isEmpty)
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: 32),
+                padding: const EdgeInsets.symmetric(vertical: 18),
                 child: Column(children: [
-                  Icon(LucideIcons.messagesSquare, size: 32,
-                      color: AppColors.of(context).textSecondary),
+                  const MascotLoader(anim: MascotAnim.blink, size: 104),
                   const SizedBox(height: 12),
                   Text(zh ? '还没有会话' : 'No recent sessions', style: theme.bodySmall),
                 ]),

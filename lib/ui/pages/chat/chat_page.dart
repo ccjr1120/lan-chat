@@ -20,6 +20,7 @@ import '../../theme.dart';
 import '../../widgets/feature_icon.dart';
 import '../../widgets/host_address_card.dart';
 import '../../widgets/message_bubble.dart';
+import '../../widgets/mascot.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/workspace_panel.dart';
 
@@ -315,34 +316,44 @@ class _ChatPageState extends State<ChatPage> {
               toolbarHeight: 68,
               titleSpacing: 0,
               backgroundColor: AppColors.of(context).surface,
-              title: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              title: Row(
                 children: [
-                  Text(
-                    s.isHost ? context.l10n.mySession : s.title,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.circle,
-                        size: 8,
-                        color: _canSend
-                            ? AppColors.of(context).success
-                            : AppColors.of(context).warning,
-                      ),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          _subtitle(s),
+                  if (MediaQuery.sizeOf(context).width >= 560) ...[
+                    Image.asset('assets/lan.png', width: 44, height: 44),
+                    const SizedBox(width: 8),
+                  ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          s.isHost ? context.l10n.mySession : s.title,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: AppColors.of(context).textSecondary,
-                          ),
                         ),
-                      ),
-                    ],
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.circle,
+                              size: 8,
+                              color: _canSend
+                                  ? AppColors.of(context).success
+                                  : AppColors.of(context).warning,
+                            ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                _subtitle(s),
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.of(context).textSecondary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -474,7 +485,7 @@ class _ChatPageState extends State<ChatPage> {
     if (s.status == SessionStatus.pending) {
       return _CenteredState(
         icon: LucideIcons.hourglass,
-        art: const CircularProgressIndicator.adaptive(),
+        art: const MascotLoader(anim: MascotAnim.blink, size: 96),
         title: context.l10n.awaitingApproval,
         detail: context.l10n.approvalPendingDetail,
       );
@@ -499,7 +510,7 @@ class _ChatPageState extends State<ChatPage> {
     if (messages.isEmpty && outgoing.isEmpty) {
       return _CenteredState(
         icon: LucideIcons.messagesSquare,
-        art: Image.asset('assets/lan.png', width: 80, height: 80),
+        art: const MascotLoader(anim: MascotAnim.sleep, size: 112),
         title: _canSend
             ? context.l10n.startSharing
             : context.l10n.preparingSession,

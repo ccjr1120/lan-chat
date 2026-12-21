@@ -10,8 +10,9 @@ class AppDelegate: FlutterAppDelegate {
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     statusItem = item
     if let button = item.button {
-      button.image = NSImage(systemSymbolName: "bubble.left.and.bubble.right.fill",
-                             accessibilityDescription: "LAN Chat")
+      button.image = NSImage(named: "MenuCat")
+      button.image?.isTemplate = true
+      button.setAccessibilityLabel("LAN Chat")
       button.toolTip = "LAN Chat"
       button.target = self
       button.action = #selector(statusClick(_:))

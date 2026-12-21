@@ -166,11 +166,11 @@ App 下载 → 独立临时文件 → 核对字节数 → 改名 → 打开或�
 
 | 点位 | App | 网页端 |
 | --- | --- | --- |
-| A | 系统进度指示器 | 遮罩「正在连接主机…」「等待主机确认」 |
-| B | 系统进度指示器 | — |
+| A | 最近会话为空、等待主机确认时蓝猫眨眼 | 遮罩「正在连接主机…」「等待主机确认」 |
+| B | 创建会话时猫爪拨球 | — |
 | C | 文件下载与发送进度（真实进度） | 上传进度（真实 sent/size）；下载走浏览器原生下载，无进度来源 |
-| D | 双箭头气泡 | 消息列表空态 |
-| 品牌 | 双箭头气泡 | favicon（运行时生成的 data URI）、头部标题旁 logo |
+| D | 聊天空态蓝猫打盹 | 消息列表空态 |
+| 品牌 | 首页与宽屏聊天标题栏蓝猫 | favicon（运行时生成的 data URI）、头部标题旁 logo |
 
 减少动态效果（App `disableAnimations`、网页 `prefers-reduced-motion`）时 A/B/D 显示静态帧，C 仍跟随真实进度；不可见时不绘制（App 由 TickerMode 停止，网页 rAF 循环只画可见画布，无可见画布即停止）。
 
@@ -190,7 +190,7 @@ macOS / iOS 使用 en.lproj 与 zh-Hans.lproj 的 InfoPlist.strings 本地化显
 
 ```
 关窗 / ⌘W → MainFlutterWindow.orderOut → 保留 Flutter 路由、主机服务和客户端连接
-菜单栏 / Dock → AppDelegate → 显示原窗口
+MenuCat 单色猫头 / Dock → AppDelegate → 显示原窗口
 启动 → HomePage → SessionStore.active → HostSession（指定 JSONL）或 ClientSession（重连）
 主动返回 → 清除活动标记 → 首页最近会话
 tool/macos/lan.svg → render.mjs（@resvg/resvg-js 2.6.2）→ AppIcon、assets/lan.png

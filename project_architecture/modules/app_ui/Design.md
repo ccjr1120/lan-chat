@@ -65,3 +65,5 @@ lib/l10n 的中英文 ARB 是 App 文案来源，Flutter gen-l10n 生成 AppLoca
 平台产品显示名为中文"局域网互传"、英文"LAN Chat"，macOS / iOS InfoPlist.strings、macOS MainMenu.strings 和 Android 字符串资源与之保持一致。Xcode 工程注册语言资源，原生窗口新增 MethodChannel；没有 HTTP / WebSocket 协议变更。
 
 设置与在线设备弹出菜单共用主题化圆角、边框和柔和阴影；设置选中项使用品牌浅底。首页分区、聊天空态与连接信息使用主题图标及现有蓝猫组件，无新增图片资源或依赖。
+
+首页和宽度达到 560 的聊天页标题栏使用 assets/lan.png 蓝猫。MascotLoader 按等待、创建和空聊天状态切换眨眼、拨球、打盹动画，遵循系统减少动态效果设置。
