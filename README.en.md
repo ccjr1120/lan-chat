@@ -6,7 +6,7 @@ Share text, images, and files between Android devices, Macs, Windows PCs, and br
 
 One device hosts a session. Other devices can choose it from the nearby list, enter its address, or scan its QR code. Chat history and received files are stored on the host.
 
-The Mac download is an Apple Silicon (arm64) DMG. Open it and drag lan_chat to Applications.
+The Mac download is an Apple Silicon (arm64) DMG. Open it and drag LAN Chat to Applications.
 
 ## Preview (v1.0.1)
 
@@ -47,13 +47,17 @@ When the host returns to the home screen, the session ends. If other devices are
 
 Use the settings button on the home screen to change the device name, theme, or language. Theme and language follow the system by default. A changed device name takes effect the next time you create or join a session.
 
+## Network permissions
+
+On Mac and iPhone, allow LAN Chat to access the local network to find and connect to nearby devices.
+
+When a Windows PC is the host, Windows Firewall prompts the first time you create a session. Allow access on **private networks**. If the current network is marked as public, change it to private in Settings, or allow the app in Windows Firewall.
+
 ## Troubleshooting
 
 **Can't connect?**
 
 Make sure the devices are on the same Wi-Fi network or hotspot, and use the complete current address and port shown by the host. Refresh the address after changing networks. Some public or corporate networks isolate devices; try a personal hotspot instead.
-
-When a Windows PC is the host, Windows Firewall prompts the first time you create a session. Allow access on **private networks**. If the current network is marked as public, change it to private in Settings, or allow the app in Windows Firewall.
 
 **Why did the session disconnect when the host went to the background?**
 

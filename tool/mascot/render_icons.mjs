@@ -1,15 +1,4 @@
-// 从 assets/web/index.html 的 mascot 脚本块（mascot:begin … mascot:end）生成各平台应用图标，
-// 保证图标与网页端 / App 绘制同源（Flutter 端 lib/ui/widgets/mascot_painter.dart 为逐行移植）。
-//
-// 运行方式（不往项目里安装 node 依赖，canvas 模块从外部路径只读加载）：
-//   CANVAS_MODULE=/path/to/node_modules/@napi-rs/canvas node tool/mascot/render_icons.mjs
-//
-// 输出（文件名不变，Contents.json 不改）：
-// - Android mipmap-*/ic_launcher.png：猫脸 + 圆角底板，透明背景；
-// - iOS AppIcon.appiconset：满版不透明（belly 底色 + 猫脸，不画底板，由系统裁圆角），RGB 无 alpha；
-// macOS 使用独立矢量图标，见 tool/macos/render.mjs。
-// - Windows runner/resources/app_icon.ico：与 Android 相同样式，16–256px 多尺寸 PNG 条目。
-// 每个尺寸按真实像素绘制，小于 64px 时使用 mini 细节。
+// CANVAS_MODULE=/path/to/@napi-rs/canvas (0.1.80) node tool/mascot/render_icons.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
@@ -22,19 +11,9 @@ if (!modulePath) {
   console.error('CANVAS_MODULE is required (path to @napi-rs/canvas).');
   process.exit(1);
 }
-const { createCanvas } = createRequire(import.meta.url)(resolve(modulePath));
+const { createCanvas, loadImage } = createRequire(import.meta.url)(resolve(modulePath));
 
-// ---------------------------------------------------------------- 加载绘制代码
-function loadMascot() {
-  const html = readFileSync(join(ROOT, 'assets/web/index.html'), 'utf8');
-  const begin = html.indexOf('/* mascot:begin */');
-  const end = html.indexOf('/* mascot:end */');
-  if (begin < 0 || end < begin) throw new Error('mascot block not found in index.html');
-  const src = html.slice(begin, end);
-  // eslint-disable-next-line no-new-func
-  return new Function(`${src}\nreturn { PALETTES: PALETTES, drawCat: drawCat, roundRectPath: roundRectPath };`)();
-}
-const { PALETTES, drawCat } = loadMascot();
+const portrait = await loadImage(join(ROOT, 'tool/portrait.png'));
 
 // ---------------------------------------------------------------- PNG 编码
 const CRC_TABLE = (() => {
@@ -90,25 +69,16 @@ function encodePng(width, height, rgba, alpha) {
   ]);
 }
 
-// ---------------------------------------------------------------- 绘制
-const P = PALETTES.light;
-
-// kind: 'plate'（Android 圆角底板、透明背景）| 'full'（iOS 满版不透明）| 'mac'（10% 边距 + 底板）
 function render(px, kind) {
-  const canvas = createCanvas(px, px);
-  const ctx = canvas.getContext('2d');
-  const detail = px < 64 ? 'mini' : 'full';
-  if (kind === 'full') {
-    ctx.fillStyle = P.belly;
-    ctx.fillRect(0, 0, px, px);
-    // 无底板时 drawFace 使用较大的 36 半径头部；缩到 0.86 留出耳朵与系统圆角的余量。
-    drawCat(ctx, { palette: 'light', detail, pose: 'face', plate: false, x: px / 2, y: px / 2, size: px * 0.86 });
-  } else if (kind === 'mac') {
-    const inner = Math.round(px * 0.8);
-    drawCat(ctx, { palette: 'light', detail, pose: 'face', plate: true, x: px / 2, y: px / 2, size: inner });
-  } else {
-    drawCat(ctx, { palette: 'light', detail, pose: 'face', plate: true, x: px / 2, y: px / 2, size: px });
+  const ctx = createCanvas(px, px).getContext('2d');
+  const inset = kind === 'mac' ? Math.round(px * .1) : 0;
+  const side = px - 2 * inset;
+  if (kind !== 'full') {
+    ctx.roundRect(inset, inset, side, side, side * .22);
+    ctx.clip();
   }
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(portrait, inset, inset, side, side);
   const { data } = ctx.getImageData(0, 0, px, px);
   return encodePng(px, px, data, kind !== 'full');
 }
@@ -117,6 +87,15 @@ function write(rel, px, kind) {
   writeFileSync(join(ROOT, rel), render(px, kind));
   console.log('wrote', rel, `${px}x${px}`);
 }
+
+for (const px of [16, 32, 64, 128, 256, 512, 1024]) {
+  write(`macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_${px}.png`, px, 'mac');
+}
+write('assets/lan.png', 256, 'plate');
+const page = join(ROOT, 'assets/web/index.html');
+const favicon = render(80, 'plate').toString('base64');
+writeFileSync(page, readFileSync(page, 'utf8').replace(
+  /(<link id="favicon"[^>]*base64,)[^"]+/, (_, prefix) => prefix + favicon));
 
 // Android
 for (const [dir, px] of [['mdpi', 48], ['hdpi', 72], ['xhdpi', 96], ['xxhdpi', 144], ['xxxhdpi', 192]]) {

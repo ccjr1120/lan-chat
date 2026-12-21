@@ -24,12 +24,12 @@ class TransferClient {
         if (token != null) 'Authorization': 'Bearer $token',
       });
 
-  /// 校验地址是否为局域网互传主机，返回主机信息。
+  /// 校验地址是否为 LAN Chat 主机，返回主机信息。
   Future<Map<String, dynamic>> info() async {
     final response = await _dio.get<Map<String, dynamic>>('/api/info');
     final data = response.data;
     if (data == null || data['app'] != 'lanchat') {
-      throw const FormatException('该地址不是局域网互传主机');
+      throw const FormatException('该地址不是 LAN Chat 主机');
     }
     return data;
   }

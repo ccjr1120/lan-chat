@@ -158,7 +158,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get joinSession => '加入会话';
 
   @override
-  String get appName => '局域网互传';
+  String get appName => 'LAN Chat';
 
   @override
   String get renameDevice => '修改设备名称';
@@ -173,7 +173,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sessionReady => '你的会话已准备好';
 
   @override
-  String get findDevicesDetail => '输入地址，或选择附近的设备。';
+  String get findDevicesDetail => '输入地址或选择附近的会话。';
 
   @override
   String get homeDetail => '同一个 Wi-Fi，无需账号。文字和文件即刻互传。';
@@ -188,7 +188,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get createSession => '创建会话';
 
   @override
-  String get createSessionDetail => '创建会话，让其他设备扫码加入。';
+  String get createSessionDetail => '在本机创建，其他设备扫码加入。';
 
   @override
   String get creatingSession => '正在创建…';
@@ -310,7 +310,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get back => '返回';
 
   @override
-  String get startSharing => '连接好了，开始互传吧';
+  String get startSharing => '会话已就绪';
 
   @override
   String get preparingSession => '正在准备会话';
@@ -319,7 +319,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get inviteFirstFile => '点击右上角二维码\n查看连接地址，邀请其他设备';
 
   @override
-  String get sharingHint => '文字、图片和文件，都可以从这里发送。';
+  String get sharingHint => '可发送文字、图片和文件。';
 
   @override
   String get hideInvitePanel => '隐藏邀请面板';

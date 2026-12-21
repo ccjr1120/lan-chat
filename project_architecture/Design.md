@@ -1,4 +1,4 @@
-# 局域网互传 · 项目架构
+# LAN Chat · 项目架构
 
 ## 项目边界
 
@@ -35,8 +35,8 @@ lib/
   client/                     客户端：WS 连接、dio 上传下载、客户端会话
   ui/                         App 界面（首页、聊天页、共享组件、主题）
   l10n/                       中英文 ARB、生成代码、UI 本地化辅助方法
-assets/web/index.html         网页端单页聊天界面（含 mascot 绘制脚本块）
-tool/mascot/render_icons.mjs  从 mascot 脚本块生成三个平台的应用图标 PNG
+assets/web/index.html         网页端单页聊天界面（内嵌品牌图标）
+tool/mascot/render_icons.mjs  从写实猫像生成四端图标、Flutter 与网页资源
 android/ ios/ macos/ windows/  flutter create 生成，补充网络权限（windows/ 无需额外权限声明）
 .github/workflows/packages.yml  GitHub Actions 并行构建 Android、macOS 和 Windows 安装包
 ```
@@ -46,8 +46,8 @@ android/ ios/ macos/ windows/  flutter create 生成，补充网络权限（wind
 ```
 推送 vX.Y.Z 标签或手动触发 → 校对 pubspec.yaml 版本 → Flutter 3.47.7
   ├─ Ubuntu + Java 17 → flutter analyze → Android APK
-  ├─ macOS → lan_chat.app → ditto ZIP
-  └─ Windows x64 → Release 目录 → ZIP
+  ├─ macOS → LAN Chat.app → arm64 DMG
+  └─ Windows x64 → LAN Chat.exe 与运行库 → ZIP
 三个 Actions 构建产物 → 在发布机完成 APK 签名、生成 SHA256SUMS.txt → GitHub Release
 ```
 
@@ -144,9 +144,9 @@ App 在 `lib/app.dart` 配置 Material 3 明暗主题。SettingsMenu 提供设�
 
 App 包含首页和聊天页。首页允许直接创建、手动输入地址或通过 mDNS 点选附近会话。每个本机会话使用独立记录文件，首页提供最近会话列表。主机首次进入时自动展示二维码，其他设备加入或本机发起分享后收起，顶栏可以再次打开。聊天页与内置网页均能查看会话文件、返回最新消息。主机离开时结束会话，有其他设备在线时先确认。
 
-首页与聊天页共享 WorkspaceBackground。首页使用统一的品牌和设备栏，宽屏双列，窄屏单列。macOS 保留原生窗口标题与按钮，`lanchat/window` 的 `setStyle` 同步本地化产品名和窗口主题。
+首页与聊天页共享 WorkspaceBackground。首页使用统一的品牌和设备栏，宽屏双列，窄屏单列。macOS 保留原生窗口标题与按钮，`lanchat/window` 的 `setStyle` 同步 LAN Chat 标题和窗口主题。
 
-App 微动效统一为 200ms easeOutCubic，集中在 `lib/ui/widgets/motion.dart`（AppMotion 常量、FadeSlideIn 入场），不新增依赖；主题切换为 250ms 淡入淡出（MaterialApp themeAnimationDuration/Curve）。首页创建区使用本地矢量插画和白色主按钮。
+App 微动效统一为 200ms easeOutCubic，集中在 `lib/ui/widgets/motion.dart`（AppMotion 常量、FadeSlideIn 入场），不新增依赖；主题切换为 250ms 淡入淡出（MaterialApp themeAnimationDuration/Curve）。首页把创建和加入放入同一操作区，附近设备与最近记录列在下方。
 
 ## 会话与文件数据流
 
@@ -160,27 +160,24 @@ App 下载 → 独立临时文件 → 核对字节数 → 改名 → 打开或�
 
 传输进度与消息快照分别更新。主机在记录写入成功后才发布，写入失败不阻断下一条。网页按行更新消息和上传进度，历史同步与语言切换时重建列表。HTTP 与 WebSocket 事件、鉴权和协议版本保持不变。
 
-## 吉祥物与加载动画
+## 品牌图标与传输反馈
 
-网页与传输进度使用几何化蓝猫，纯 Canvas 程序化绘制，无位图素材、不联网。几何、调色板（light / dark）、帧表（A 眨眼抖耳 blink 1.6s、B 猫爪拨球 paw 1.2s、C 尾巴进度 tail、D 睡觉打呼 sleep 2.4s）与 animParams 公式只在两处实现，并要求逐行一致：网页端 `assets/web/index.html` 的 `/* mascot:begin */ … /* mascot:end */` 脚本块，以及 App 端 `lib/ui/widgets/mascot_painter.dart` 的 CustomPainter 移植。两处函数名相同，修改任意一端须同步另一端。
+```
+tool/portrait.png → tool/mascot/render_icons.mjs（外部 @napi-rs/canvas 0.1.80）
+  ├─ Android mipmap、iOS / macOS AppIcon、Windows ICO
+  ├─ assets/lan.png → Flutter 首页与宽屏聊天页
+  └─ index.html 内嵌 PNG → favicon 与网页标题栏
+ChatSession.downloads / OutgoingTransfer.progress → Flutter 线性进度条
+XHR.upload.onprogress → 网页 progress 与已传字节数
+```
 
-| 点位 | App | 网页端 |
-| --- | --- | --- |
-| A | 最近会话为空、等待主机确认时蓝猫眨眼 | 遮罩「正在连接主机…」「等待主机确认」 |
-| B | 创建会话时猫爪拨球 | — |
-| C | 文件下载与发送进度（真实进度） | 上传进度（真实 sent/size）；下载走浏览器原生下载，无进度来源 |
-| D | 聊天空态蓝猫打盹 | 消息列表空态 |
-| 品牌 | 首页与宽屏聊天标题栏蓝猫 | favicon（运行时生成的 data URI）、头部标题旁 logo |
-
-减少动态效果（App `disableAnimations`、网页 `prefers-reduced-motion`）时 A/B/D 显示静态帧，C 仍跟随真实进度；不可见时不绘制（App 由 TickerMode 停止，网页 rAF 循环只画可见画布，无可见画布即停止）。
-
-应用图标：项目不使用 flutter_launcher_icons。`tool/mascot/render_icons.mjs` 截取 index.html 的 mascot 块，用外部只读的 @napi-rs/canvas（`CANVAS_MODULE` 环境变量指定）按真实像素绘制，原地覆盖 Android `mipmap-*/ic_launcher.png`、iOS `AppIcon.appiconset` 中的 PNG（Contents.json 不变），并生成 Windows `windows/runner/resources/app_icon.ico`（16–256px PNG 条目，样式同 Android）；小于 64px 使用 mini 细节，iOS 图标为不透明 RGB。运行：`CANVAS_MODULE=/path/to/@napi-rs/canvas node tool/mascot/render_icons.mjs`。
+macOS 菜单栏保留适配系统明暗外观的单色模板。网页无需额外请求图标。
 
 ## 中英文本地化
 
 App 使用 Flutter SDK 的 flutter_localizations 与 intl 0.20.3，`lib/l10n/app_en.arb` / `app_zh.arb` 是文案来源，`l10n.yaml` 配置生成同目录 AppLocalizations。MaterialApp 的 delegates、supportedLocales、onGenerateTitle 默认跟随系统语言，支持中文和英文，其他语言回退英文；设备 / 文件数量使用 ICU 复数，日期格式按 locale 展示。UiStrings 在显示边界本地化平台标签和既有协议诊断文本，协议字段与事件不变，不翻译用户消息、文件名或设备名。
 
-macOS / iOS 使用 en.lproj 与 zh-Hans.lproj 的 InfoPlist.strings 本地化显示名与权限说明；macOS MainMenu.strings 同步菜单标题，Xcode 注册语言资源。Android 使用 values / values-zh 的 app_name 资源。产品中文名为“局域网互传”，英文名为“LAN Chat”；编译产物和 Bundle ID 保持原有稳定标识。原生资源变更需完整重启 App 才能查看，热重载不更新它们。
+macOS / iOS 使用 en.lproj 与 zh-Hans.lproj 的 InfoPlist.strings 本地化显示名与权限说明；macOS MainMenu.strings 同步菜单标题，Xcode 注册语言资源。Android 使用 values / values-zh 的 app_name 资源。所有语言统一显示 LAN Chat。macOS 与 Windows 分别输出 LAN Chat.app 和 LAN Chat.exe，应用 ID 和网络标识保持不变。原生资源变更需完整重启 App 才能查看，热重载不更新它们。
 
 网页端保持单 HTML 离线自包含，内联中英文词典，默认按 navigator.languages 选择支持语言（其他语言回退英文），也可在头部设置菜单固定为中文 / 英文并即时重渲染，不刷新页面、不断开连接；静态标签、可访问名称、状态提示与日期一起本地化。协议与上传 / 下载逻辑继续沿用现有实现。
 
@@ -193,7 +190,6 @@ macOS / iOS 使用 en.lproj 与 zh-Hans.lproj 的 InfoPlist.strings 本地化显
 MenuCat 单色猫头 / Dock → AppDelegate → 显示原窗口
 启动 → HomePage → SessionStore.active → HostSession（指定 JSONL）或 ClientSession（重连）
 主动返回 → 清除活动标记 → 首页最近会话
-tool/macos/lan.svg → render.mjs（@resvg/resvg-js 2.6.2）→ AppIcon、assets/lan.png
 packages.yml → Flutter macOS release → tool/macos/package.sh → ditto --arch arm64 → 逐个检查 Mach-O 架构与应用签名 → hdiutil 创建并验证 Apple Silicon DMG
 ```
 

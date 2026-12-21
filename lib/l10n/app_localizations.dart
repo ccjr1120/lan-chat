@@ -401,7 +401,7 @@ abstract class AppLocalizations {
   /// No description provided for @findDevicesDetail.
   ///
   /// In en, this message translates to:
-  /// **'Enter an address or choose a nearby device.'**
+  /// **'Enter an address or select a nearby session.'**
   String get findDevicesDetail;
 
   /// No description provided for @homeDetail.
@@ -431,7 +431,7 @@ abstract class AppLocalizations {
   /// No description provided for @createSessionDetail.
   ///
   /// In en, this message translates to:
-  /// **'Create a session so others can join with a QR code.'**
+  /// **'Host here and invite others by QR code.'**
   String get createSessionDetail;
 
   /// No description provided for @creatingSession.
@@ -647,7 +647,7 @@ abstract class AppLocalizations {
   /// No description provided for @startSharing.
   ///
   /// In en, this message translates to:
-  /// **'Connected. Start sharing!'**
+  /// **'Ready to share'**
   String get startSharing;
 
   /// No description provided for @preparingSession.
@@ -665,7 +665,7 @@ abstract class AppLocalizations {
   /// No description provided for @sharingHint.
   ///
   /// In en, this message translates to:
-  /// **'Send messages, images and files from here.'**
+  /// **'Send a message, image or file.'**
   String get sharingHint;
 
   /// No description provided for @hideInvitePanel.

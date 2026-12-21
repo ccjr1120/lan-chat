@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "com.lanchat" "\0"
-            VALUE "FileDescription", "lan_chat" "\0"
+            VALUE "FileDescription", "LAN Chat" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "lan_chat" "\0"
+            VALUE "InternalName", "LAN Chat" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 com.lanchat. All rights reserved." "\0"
-            VALUE "OriginalFilename", "lan_chat.exe" "\0"
-            VALUE "ProductName", "lan_chat" "\0"
+            VALUE "OriginalFilename", "LAN Chat.exe" "\0"
+            VALUE "ProductName", "LAN Chat" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

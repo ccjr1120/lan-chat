@@ -62,7 +62,7 @@ jobs:
         run: |
           flutter analyze --no-pub
           flutter build macos --release --no-pub
-          app="build/macos/Build/Products/Release/lan_chat.app"
+          app="build/macos/Build/Products/Release/LAN Chat.app"
           bash tool/macos/package.sh "$app" "lan-chat-$TAG-macos-arm64.dmg"
 
       - name: Build Windows x64 app

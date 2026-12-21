@@ -32,7 +32,7 @@ extension UiStrings on AppLocalizations {
           'Device discovery broadcast failed. Other devices can use the IP address.',
       '尚未连接到主机，无法下载': 'Not connected to the host. Cannot download.',
       '未授权，请重新加入会话': 'Not authorized. Please rejoin the session.',
-      '该地址不是局域网互传主机': 'This address is not a LAN Chat host.',
+      '该地址不是 LAN Chat 主机': 'This address is not a LAN Chat host.',
       '主机拒绝了你的加入请求': 'The host rejected your request.',
       '主机拒绝了加入请求': 'The host rejected your request.',
       '主机已结束会话': 'The host ended the session',

@@ -28,14 +28,14 @@ class AppDelegate: FlutterAppDelegate {
     }
     let chinese = Locale.preferredLanguages.first?.hasPrefix("zh") == true
     let menu = NSMenu()
-    menu.addItem(withTitle: chinese ? "打开聊天" : "Open LAN Chat",
+    menu.addItem(withTitle: chinese ? "打开 LAN Chat" : "Open LAN Chat",
                  action: #selector(showChat), keyEquivalent: "").target = self
     let updates = Updates.shared
     let label = chinese ? "检查更新" : "Check for Updates"
     menu.addItem(withTitle: label + (updates.version.map { " · v" + $0 } ?? ""),
                  action: #selector(Updates.check(_:)), keyEquivalent: "").target = updates
     menu.addItem(.separator())
-    menu.addItem(withTitle: chinese ? "退出" : "Quit LAN Chat",
+    menu.addItem(withTitle: chinese ? "退出 LAN Chat" : "Quit LAN Chat",
                  action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q").target = NSApp
     menu.popUp(positioning: nil, at: NSPoint(x: 0, y: sender.bounds.maxY), in: sender)
   }

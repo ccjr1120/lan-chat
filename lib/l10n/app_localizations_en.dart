@@ -179,7 +179,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sessionReady => 'Your session is ready';
 
   @override
-  String get findDevicesDetail => 'Enter an address or choose a nearby device.';
+  String get findDevicesDetail =>
+      'Enter an address or select a nearby session.';
 
   @override
   String get homeDetail =>
@@ -196,8 +197,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get createSession => 'Create a session';
 
   @override
-  String get createSessionDetail =>
-      'Create a session so others can join with a QR code.';
+  String get createSessionDetail => 'Host here and invite others by QR code.';
 
   @override
   String get creatingSession => 'Creating…';
@@ -335,7 +335,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get back => 'Back';
 
   @override
-  String get startSharing => 'Connected. Start sharing!';
+  String get startSharing => 'Ready to share';
 
   @override
   String get preparingSession => 'Preparing the session';
@@ -345,7 +345,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Tap the QR code in the top right\nto find the address and invite devices';
 
   @override
-  String get sharingHint => 'Send messages, images and files from here.';
+  String get sharingHint => 'Send a message, image or file.';
 
   @override
   String get hideInvitePanel => 'Hide invitation panel';

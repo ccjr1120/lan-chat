@@ -1,11 +1,11 @@
 #!/bin/bash
 set -euo pipefail
 
-app=${1:?Expected the path to lan_chat.app}
+app=${1:?Expected the path to LAN Chat.app}
 output=${2:?Expected the output DMG path}
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
-bundle="$stage/lan_chat.app"
+bundle="$stage/LAN Chat.app"
 
 # Thin every universal binary, including embedded Flutter and plugin frameworks.
 ditto --arch arm64 "$app" "$bundle"

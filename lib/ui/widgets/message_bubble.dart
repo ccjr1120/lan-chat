@@ -9,7 +9,6 @@ import '../../core/session/chat_session.dart';
 import '../../l10n/ui_strings.dart';
 import '../format.dart';
 import '../theme.dart';
-import 'mascot.dart';
 
 /// 聊天气泡：文字消息可长按复制；文件消息点击打开、菜单分享。
 class MessageBubble extends StatelessWidget {
@@ -37,7 +36,7 @@ class MessageBubble extends StatelessWidget {
     final maxWidth = MediaQuery.sizeOf(context).width * 0.8;
     final sender = message.sender;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+      padding: EdgeInsets.fromLTRB(16, showSender ? 10 : 2, 16, 4),
       // 父级 Column 默认居中且本 Column 宽度随内容收缩，需显式对齐到发送方一侧：
       // 自己的消息靠右，其他人的消息靠左。
       child: Align(
@@ -62,7 +61,7 @@ class MessageBubble extends StatelessWidget {
               ),
             ConstrainedBox(
               constraints: BoxConstraints(
-                maxWidth: maxWidth > 520 ? 520 : maxWidth,
+                maxWidth: maxWidth > 560 ? 560 : maxWidth,
               ),
               child: message.kind == MessageKind.file && message.file != null
                   ? _FileBubble(
@@ -87,10 +86,10 @@ class MessageBubble extends StatelessWidget {
 
 /// 气泡圆角：尾角（小圆角）位于发送方一侧的底部。
 BorderRadius _bubbleRadius(bool isSelf) => BorderRadius.only(
-  topLeft: const Radius.circular(16),
-  topRight: const Radius.circular(16),
-  bottomLeft: Radius.circular(isSelf ? 16 : 4),
-  bottomRight: Radius.circular(isSelf ? 4 : 16),
+  topLeft: const Radius.circular(14),
+  topRight: const Radius.circular(14),
+  bottomLeft: Radius.circular(isSelf ? 14 : 5),
+  bottomRight: Radius.circular(isSelf ? 5 : 14),
 );
 
 /// `filled` 为 false 时（文件气泡）使用 surface 底色以保证文件图标对比度，
@@ -176,19 +175,19 @@ class _FileBubble extends StatelessWidget {
           borderRadius: _bubbleRadius(isSelf),
           onTap: progress == null ? () => onOpen(file) : null,
           child: Ink(
+            width: 326,
             decoration: _bubbleDecoration(context, isSelf, filled: false),
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (file.isImage) _ImagePreview(file: file, session: session),
                 Row(
-                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Container(
-                      width: 40,
-                      height: 40,
+                      width: 44,
+                      height: 44,
                       decoration: BoxDecoration(
                         color: AppColors.of(context).selfBubble,
                         borderRadius: BorderRadius.circular(10),
@@ -199,7 +198,7 @@ class _FileBubble extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    Flexible(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -237,7 +236,10 @@ class _FileBubble extends StatelessWidget {
                 ),
                 if (progress != null) ...[
                   const SizedBox(height: 8),
-                  MascotProgress(progress: progress, size: 64),
+                  LinearProgressIndicator(
+                    value: progress,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ],
               ],
             ),
@@ -311,7 +313,7 @@ class OutgoingTransferBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final failed = transfer.error != null;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
       child: Align(
         alignment: Alignment.centerRight,
         child: ConstrainedBox(
@@ -320,7 +322,7 @@ class OutgoingTransferBubble extends StatelessWidget {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: AppColors.of(context).surface,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(14),
               border: Border.all(
                 color: failed
                     ? AppColors.of(context).danger
@@ -364,7 +366,10 @@ class OutgoingTransferBubble extends StatelessWidget {
                     ),
                   )
                 else ...[
-                  MascotProgress(progress: transfer.progress, size: 64),
+                  LinearProgressIndicator(
+                    value: transfer.progress,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                   const SizedBox(height: 4),
                   Text(
                     '${formatBytes(transfer.sent)} / ${formatBytes(transfer.size)}'

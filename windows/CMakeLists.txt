@@ -4,7 +4,10 @@ project(lan_chat LANGUAGES CXX)
 
 # The name of the executable created for the application. Change this to change
 # the on-disk name of your application.
-set(BINARY_NAME "lan_chat")
+# Flutter reads the executable name here. CMake target identifiers cannot contain spaces.
+set(BINARY_NAME "LAN Chat")
+set(APP_OUTPUT_NAME "${BINARY_NAME}")
+string(REPLACE " " "_" BINARY_NAME "${APP_OUTPUT_NAME}")
 
 # Explicitly opt in to modern CMake behaviors to avoid warnings with recent
 # versions of CMake.

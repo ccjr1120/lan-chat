@@ -20,7 +20,6 @@ import '../../theme.dart';
 import '../../widgets/feature_icon.dart';
 import '../../widgets/host_address_card.dart';
 import '../../widgets/message_bubble.dart';
-import '../../widgets/mascot.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/workspace_panel.dart';
 
@@ -319,7 +318,7 @@ class _ChatPageState extends State<ChatPage> {
               title: Row(
                 children: [
                   if (MediaQuery.sizeOf(context).width >= 560) ...[
-                    Image.asset('assets/lan.png', width: 44, height: 44),
+                    Image.asset('assets/lan.png', width: 36, height: 36),
                     const SizedBox(width: 8),
                   ],
                   Expanded(
@@ -485,7 +484,6 @@ class _ChatPageState extends State<ChatPage> {
     if (s.status == SessionStatus.pending) {
       return _CenteredState(
         icon: LucideIcons.hourglass,
-        art: const MascotLoader(anim: MascotAnim.blink, size: 96),
         title: context.l10n.awaitingApproval,
         detail: context.l10n.approvalPendingDetail,
       );
@@ -510,7 +508,6 @@ class _ChatPageState extends State<ChatPage> {
     if (messages.isEmpty && outgoing.isEmpty) {
       return _CenteredState(
         icon: LucideIcons.messagesSquare,
-        art: const MascotLoader(anim: MascotAnim.sleep, size: 112),
         title: _canSend
             ? context.l10n.startSharing
             : context.l10n.preparingSession,
@@ -710,15 +707,17 @@ class _Composer extends StatelessWidget {
                       color: colors.surface,
                       boxShadow: [
                         BoxShadow(
-                          color: colors.textPrimary.withValues(alpha: .05),
-                          blurRadius: 18,
-                          offset: const Offset(0, 4),
+                          color: focused
+                              ? colors.selfBubble
+                              : colors.textPrimary.withValues(alpha: .05),
+                          blurRadius: focused ? 0 : 18,
+                          spreadRadius: focused ? 3 : 0,
+                          offset: focused ? Offset.zero : const Offset(0, 4),
                         ),
                       ],
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(16),
                       border: Border.all(
                         color: focused ? colors.primary : colors.divider,
-                        width: focused ? 1.5 : 1,
                       ),
                     ),
                     padding: const EdgeInsets.all(6),
@@ -804,7 +803,6 @@ class _CenteredState extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.detail,
-    this.art,
     this.action,
   });
 
@@ -812,8 +810,6 @@ class _CenteredState extends StatelessWidget {
   final String title;
   final String? detail;
 
-  /// 传入时替代图标容器（吉祥物动画）。
-  final Widget? art;
   final Widget? action;
 
   @override
@@ -824,20 +820,15 @@ class _CenteredState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            art ??
-                Container(
-                  width: 72,
-                  height: 72,
-                  decoration: BoxDecoration(
-                    color: AppColors.of(context).selfBubble,
-                    borderRadius: BorderRadius.circular(24),
-                  ),
-                  child: Icon(
-                    icon,
-                    size: 32,
-                    color: AppColors.of(context).primary,
-                  ),
-                ),
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: AppColors.of(context).selfBubble,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Icon(icon, size: 32, color: AppColors.of(context).primary),
+            ),
             const SizedBox(height: 20),
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 340),
@@ -932,16 +923,20 @@ class _InvitePanel extends StatelessWidget {
   final HostSession session;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: AppColors.of(context).surface,
-    child: SafeArea(
-      top: false,
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    child: Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
-            child: HostAddressCard(session: session),
+        padding: const EdgeInsets.all(16),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: Card(
+            child: Padding(
+              padding: EdgeInsets.all(
+                MediaQuery.sizeOf(context).width >= 680 ? 24 : 16,
+              ),
+              child: HostAddressCard(session: session),
+            ),
           ),
         ),
       ),

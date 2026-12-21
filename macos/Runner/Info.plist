@@ -61,7 +61,7 @@
 	<key>NSHumanReadableCopyright</key>
 	<string>$(PRODUCT_COPYRIGHT)</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>局域网互传需要访问本地网络，用于发现附近设备并在设备之间传输消息与文件。</string>
+	<string>LAN Chat 需要访问本地网络，用于发现附近设备并在设备之间传输消息与文件。</string>
 	<key>NSMainNibFile</key>
 	<string>MainMenu</string>
 	<key>NSPrincipalClass</key>

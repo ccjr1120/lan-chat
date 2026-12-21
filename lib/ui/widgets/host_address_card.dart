@@ -19,71 +19,86 @@ class HostAddressCard extends StatelessWidget {
     builder: (context, _) {
       final url = session.primaryUrl;
       final textTheme = Theme.of(context).textTheme;
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final wide = constraints.maxWidth >= 580 && url != null;
+          final details = Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(
-                child: Text(
-                  context.l10n.inviteOtherDevices,
-                  style: textTheme.titleLarge,
-                ),
-              ),
-              IconButton(
-                tooltip: context.l10n.refreshAddresses,
-                onPressed: session.refreshAddresses,
-                icon: const Icon(LucideIcons.refreshCw, size: 18),
-              ),
-            ],
-          ),
-          if (url != null) ...[
-            Text(context.l10n.scanInstructions, style: textTheme.bodySmall),
-            const SizedBox(height: 16),
-            Center(child: _QrCode(url: url, size: 164)),
-            const SizedBox(height: 14),
-            _AddressRow(url: url),
-            if (session.urls.length > 1)
-              ExpansionTile(
-                tilePadding: EdgeInsets.zero,
-                title: Text(
-                  context.l10n.otherAddresses,
-                  style: textTheme.bodySmall,
-                ),
+              Row(
                 children: [
-                  for (final u in session.urls.skip(1)) _AddressRow(url: u),
+                  Expanded(
+                    child: Text(
+                      context.l10n.inviteOtherDevices,
+                      style: textTheme.titleLarge,
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: context.l10n.refreshAddresses,
+                    onPressed: session.refreshAddresses,
+                    icon: const Icon(LucideIcons.refreshCw, size: 18),
+                  ),
                 ],
               ),
-          ] else
-            const _NoNetworkHint(),
-          const Divider(height: 20),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(
-              context.l10n.requireApproval,
-              style: const TextStyle(fontSize: 15),
-            ),
-            subtitle: Text(
-              session.accessMode == AccessMode.open
-                  ? context.l10n.directJoinDetail
-                  : context.l10n.approvalDetail,
-              style: textTheme.bodySmall,
-            ),
-            value: session.accessMode == AccessMode.approval,
-            onChanged: (on) => session.setAccessMode(
-              on ? AccessMode.approval : AccessMode.open,
-            ),
-          ),
-          if (session.statusMessage != null) ...[
-            const SizedBox(height: 12),
-            Text(
-              context.l10n.diagnostic(session.statusMessage!),
-              style: textTheme.bodySmall?.copyWith(
-                color: AppColors.of(context).warning,
+              if (url != null) ...[
+                Text(context.l10n.scanInstructions, style: textTheme.bodySmall),
+                const SizedBox(height: 16),
+                if (!wide) ...[
+                  Center(child: _QrCode(url: url, size: 164)),
+                  const SizedBox(height: 16),
+                ],
+                _AddressRow(url: url),
+                if (session.urls.length > 1)
+                  ExpansionTile(
+                    tilePadding: EdgeInsets.zero,
+                    title: Text(
+                      context.l10n.otherAddresses,
+                      style: textTheme.bodySmall,
+                    ),
+                    children: [
+                      for (final u in session.urls.skip(1)) _AddressRow(url: u),
+                    ],
+                  ),
+              ] else
+                const _NoNetworkHint(),
+              const Divider(height: 20),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  context.l10n.requireApproval,
+                  style: const TextStyle(fontSize: 15),
+                ),
+                subtitle: Text(
+                  session.accessMode == AccessMode.open
+                      ? context.l10n.directJoinDetail
+                      : context.l10n.approvalDetail,
+                  style: textTheme.bodySmall,
+                ),
+                value: session.accessMode == AccessMode.approval,
+                onChanged: (on) => session.setAccessMode(
+                  on ? AccessMode.approval : AccessMode.open,
+                ),
               ),
-            ),
-          ],
-        ],
+              if (session.statusMessage != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  context.l10n.diagnostic(session.statusMessage!),
+                  style: textTheme.bodySmall?.copyWith(
+                    color: AppColors.of(context).warning,
+                  ),
+                ),
+              ],
+            ],
+          );
+          if (!wide) return details;
+          return Row(
+            children: [
+              _QrCode(url: url, size: 176),
+              const SizedBox(width: 28),
+              Expanded(child: details),
+            ],
+          );
+        },
       );
     },
   );
