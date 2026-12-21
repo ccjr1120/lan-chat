@@ -36,7 +36,7 @@ lib/
   ui/                         App 界面（首页、聊天页、共享组件、主题）
   l10n/                       中英文 ARB、生成代码、UI 本地化辅助方法
 assets/web/index.html         网页端单页聊天界面（内嵌品牌图标）
-tool/mascot/render_icons.mjs  从写实猫像生成四端图标、Flutter 与网页资源
+tool/mascot/render_icons.mjs  从卡通蓝猫头像生成四端图标、Flutter 与网页资源
 android/ ios/ macos/ windows/  flutter create 生成，补充网络权限（windows/ 无需额外权限声明）
 .github/workflows/packages.yml  GitHub Actions 并行构建 Android、macOS 和 Windows 安装包
 ```
@@ -171,7 +171,7 @@ ChatSession.downloads / OutgoingTransfer.progress → Flutter 线性进度条
 XHR.upload.onprogress → 网页 progress 与已传字节数
 ```
 
-macOS 菜单栏保留适配系统明暗外观的单色模板。网页无需额外请求图标。
+macOS 菜单栏保留适配系统明暗外观的单色模板，简化保留歪头、圆眼和 Wi-Fi 标记。网页无需额外请求图标。
 
 ## 中英文本地化
 
@@ -187,7 +187,7 @@ macOS / iOS 使用 en.lproj 与 zh-Hans.lproj 的 InfoPlist.strings 本地化显
 
 ```
 关窗 / ⌘W → MainFlutterWindow.orderOut → 保留 Flutter 路由、主机服务和客户端连接
-MenuCat 单色猫头 / Dock → AppDelegate → 显示原窗口
+MenuCat 单色卡通蓝猫轮廓 / Dock → AppDelegate → 显示原窗口
 启动 → HomePage → SessionStore.active → HostSession（指定 JSONL）或 ClientSession（重连）
 主动返回 → 清除活动标记 → 首页最近会话
 packages.yml → Flutter macOS release → tool/macos/package.sh → ditto --arch arm64 → 逐个检查 Mach-O 架构与应用签名 → hdiutil 创建并验证 Apple Silicon DMG
