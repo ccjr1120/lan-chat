@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       mac_only:
-        description: 'Build only the macOS installers'
+        description: 'Build only the Apple Silicon DMG'
         type: boolean
         default: false
 
@@ -63,14 +63,7 @@ jobs:
           flutter analyze --no-pub
           flutter build macos --release --no-pub
           app="build/macos/Build/Products/Release/lan_chat.app"
-          mkdir -p dist-image
-          ditto "$app" dist-image/lan_chat.app
-          codesign --verify --deep --strict dist-image/lan_chat.app
-          pkgbuild --component dist-image/lan_chat.app --install-location /Applications \
-            --identifier com.lanchat.lanChat.pkg --version "${TAG#v}" "lan-chat-$TAG-macos.pkg"
-          ln -s /Applications dist-image/Applications
-          hdiutil create -volname "LAN Chat" -srcfolder dist-image -format UDZO "lan-chat-$TAG-macos.dmg"
-          hdiutil verify "lan-chat-$TAG-macos.dmg"
+          bash tool/macos/package.sh "$app" "lan-chat-$TAG-macos-arm64.dmg"
 
       - name: Build Windows x64 app
         if: matrix.platform == 'windows-x64'
@@ -83,5 +76,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.platform }}
-          path: lan-chat-v*-${{ matrix.platform }}.*
+          path: lan-chat-v*-${{ matrix.platform == 'macos' && 'macos-arm64.dmg' || format('{0}.*', matrix.platform) }}
           if-no-files-found: error

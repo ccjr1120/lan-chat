@@ -6,6 +6,8 @@
 
 由一台设备创建会话，其他设备可以点选附近的会话、输入地址或扫码加入。聊天记录和接收的文件保存在主机设备上。
 
+Mac 版提供 Apple Silicon（arm64）磁盘映像，打开 DMG 后将 lan_chat 拖入「应用程序」。
+
 ## 界面预览（v1.0.1）
 
 <img src="docs/screenshots/macos-home.png" alt="macOS 首页" width="720">

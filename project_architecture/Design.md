@@ -194,5 +194,5 @@ macOS / iOS 使用 en.lproj 与 zh-Hans.lproj 的 InfoPlist.strings 本地化显
 启动 → HomePage → SessionStore.active → HostSession（指定 JSONL）或 ClientSession（重连）
 主动返回 → 清除活动标记 → 首页最近会话
 tool/macos/lan.svg → render.mjs（@resvg/resvg-js 2.6.2）→ AppIcon、assets/lan.png
-packages.yml → Flutter macOS release → pkgbuild / hdiutil → PKG 和 DMG
+packages.yml → Flutter macOS release → tool/macos/package.sh → ditto --arch arm64 → 逐个检查 Mach-O 架构与应用签名 → hdiutil 创建并验证 Apple Silicon DMG
 ```

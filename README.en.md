@@ -6,6 +6,8 @@ Share text, images, and files between Android devices, Macs, Windows PCs, and br
 
 One device hosts a session. Other devices can choose it from the nearby list, enter its address, or scan its QR code. Chat history and received files are stored on the host.
 
+The Mac download is an Apple Silicon (arm64) DMG. Open it and drag lan_chat to Applications.
+
 ## Preview (v1.0.1)
 
 <img src="docs/screenshots/macos-home-en.png" alt="macOS home screen" width="720">
