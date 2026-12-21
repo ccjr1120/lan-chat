@@ -1,9 +1,12 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../l10n/ui_strings.dart';
 import '../theme.dart';
 import '../theme_controller.dart';
+import 'mac_updates.dart';
 
 /// 首页 / 聊天页右上角共享设置入口：主题与界面语言。
 ///
@@ -107,43 +110,67 @@ class SettingsMenu extends StatelessWidget {
       ),
     );
 
-    return PopupMenuButton<VoidCallback>(
-      position: PopupMenuPosition.under,
-      tooltip: l10n.settings,
-      icon: const Icon(LucideIcons.settings2, size: 21),
-      onSelected: (apply) => apply(),
-      itemBuilder: (context) => [
-        header(LucideIcons.monitorSmartphone, l10n.deviceName),
-        PopupMenuItem<VoidCallback>(
-          enabled: false,
-          height: 64,
-          child: _DeviceNameField(
-            initial: preferences.deviceName,
-            hint: l10n.deviceNameHint,
-            onSubmitted: (name) {
-              preferences.onDeviceNameChanged(name);
-              Navigator.pop(context);
-            },
-          ),
+    final zh = l10n.localeName.startsWith('zh');
+    final updateLabel = zh ? '更新至' : 'Update to';
+    return ListenableBuilder(
+      listenable: Listenable.merge([MacUpdates.version, MacUpdates.automatic]),
+      builder: (_, _) => PopupMenuButton<VoidCallback>(
+        position: PopupMenuPosition.under,
+        tooltip: l10n.settings,
+        icon: Badge(
+          isLabelVisible: MacUpdates.version.value.isNotEmpty,
+          child: const Icon(LucideIcons.settings2, size: 21),
         ),
-        const PopupMenuDivider(),
-        header(LucideIcons.sunMoon, l10n.theme),
-        for (final mode in ThemeMode.values)
-          option(
-            label: themeLabel(mode),
-            icon: themeIcon(mode),
-            selected: mode == preferences.themeMode,
-            onSelected: () => preferences.onThemeChanged(mode),
+        onSelected: (apply) => apply(),
+        itemBuilder: (context) => [
+          header(LucideIcons.monitorSmartphone, l10n.deviceName),
+          PopupMenuItem<VoidCallback>(
+            enabled: false,
+            height: 64,
+            child: _DeviceNameField(
+              initial: preferences.deviceName,
+              hint: l10n.deviceNameHint,
+              onSubmitted: (name) {
+                preferences.onDeviceNameChanged(name);
+                Navigator.pop(context);
+              },
+            ),
           ),
-        const PopupMenuDivider(),
-        header(LucideIcons.languages, l10n.language),
-        for (final (locale, label) in languages)
-          option(
-            label: label,
-            selected: locale?.languageCode == currentLanguage,
-            onSelected: () => preferences.onLocaleChanged(locale),
-          ),
-      ],
+          const PopupMenuDivider(),
+          header(LucideIcons.sunMoon, l10n.theme),
+          for (final mode in ThemeMode.values)
+            option(
+              label: themeLabel(mode),
+              icon: themeIcon(mode),
+              selected: mode == preferences.themeMode,
+              onSelected: () => preferences.onThemeChanged(mode),
+            ),
+          const PopupMenuDivider(),
+          header(LucideIcons.languages, l10n.language),
+          for (final (locale, label) in languages)
+            option(
+              label: label,
+              selected: locale?.languageCode == currentLanguage,
+              onSelected: () => preferences.onLocaleChanged(locale),
+            ),
+          if (Platform.isMacOS) ...[
+            const PopupMenuDivider(),
+            option(
+              label: MacUpdates.version.value.isEmpty
+                  ? (zh ? '检查更新' : 'Check for Updates')
+                  : '$updateLabel v${MacUpdates.version.value}',
+              icon: LucideIcons.refreshCw,
+              selected: false,
+              onSelected: MacUpdates.check,
+            ),
+            option(
+              label: zh ? '自动下载，退出时安装' : 'Download and install on quit',
+              selected: MacUpdates.automatic.value,
+              onSelected: MacUpdates.toggle,
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

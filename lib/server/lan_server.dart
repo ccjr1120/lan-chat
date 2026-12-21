@@ -17,6 +17,7 @@ import '../core/models/access_mode.dart';
 import '../core/models/chat_message.dart';
 import '../core/models/peer.dart';
 import '../core/protocol/ws_event.dart';
+import '../core/transfer_activity.dart';
 import '../storage/file_store.dart';
 import '../storage/history_store.dart';
 import 'client_connection.dart';
@@ -194,7 +195,7 @@ class LanServer extends ChangeNotifier {
     required Stream<List<int>> source,
     String? contentType,
     void Function(int written)? onProgress,
-  }) async {
+  }) => TransferActivity.during(() async {
     final id = _uuid.v4();
     final safeName = FileStore.sanitizeFileName(name);
     try {
@@ -225,7 +226,7 @@ class LanServer extends ChangeNotifier {
       if (await dir.exists()) await dir.delete(recursive: true);
       rethrow;
     }
-  }
+  });
 
   /// 清空聊天记录与已存储的文件，并通知所有客户端。
   Future<void> clearHistory() async {
@@ -391,13 +392,13 @@ class LanServer extends ChangeNotifier {
     }
     if (range == null) {
       return Response.ok(
-        file.openRead(),
+        TransferActivity.serving(file.openRead()),
         headers: {...headers, HttpHeaders.contentLengthHeader: '$size'},
       );
     }
     return Response(
       206,
-      body: file.openRead(range.start, range.end + 1),
+      body: TransferActivity.serving(file.openRead(range.start, range.end + 1)),
       headers: {
         ...headers,
         HttpHeaders.contentLengthHeader: '${range.length}',

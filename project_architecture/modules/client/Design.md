@@ -41,3 +41,7 @@ connecting ──welcome──> connected
 
 - 协议变更需与 `server`、`web_ui` 同步。
 - 更改下载路径会影响 `app_ui` 中打开、分享文件和图片预览（`localPathFor`）。
+
+## Mac 自动更新
+
+发送文件与按 ID 去重后的下载任务由 TransferActivity.during 包裹，失败、取消和成功时均释放计数。

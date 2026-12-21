@@ -44,3 +44,7 @@ HTTP / WS 协议见 [项目文档 · 通信协议](../../Design.md#通信协议)
 - 修改事件或接口时，需同步 `client` 模块与 `web_ui`（见 AGENTS_WORKFLOW「协议变更」）。
 - 修改端口或服务类型时，需同步 `LanChatConstants`、iOS/macOS `NSBonjourServices` 与 README。
 - 修改访问控制时，需同步首页/聊天页的弹窗逻辑（app_ui）和网页端的等待/拒绝状态（web_ui）。
+
+## Mac 自动更新
+
+TransferActivity.during 覆盖主机文件导入和上传落盘至广播。serving 覆盖 HTTP 全文件和 Range 响应流。

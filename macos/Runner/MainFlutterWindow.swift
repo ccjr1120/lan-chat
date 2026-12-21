@@ -23,6 +23,7 @@ class MainFlutterWindow: NSWindow {
     let channel = FlutterMethodChannel(
       name: "lanchat/window",
       binaryMessenger: flutterViewController.engine.binaryMessenger)
+    Updates.shared.connect(flutterViewController.engine.binaryMessenger)
     windowChannel = channel
     channel.setMethodCallHandler { [weak self] call, result in
       guard call.method == "setStyle" else {

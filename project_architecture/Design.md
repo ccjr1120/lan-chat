@@ -196,3 +196,14 @@ MenuCat 单色猫头 / Dock → AppDelegate → 显示原窗口
 tool/macos/lan.svg → render.mjs（@resvg/resvg-js 2.6.2）→ AppIcon、assets/lan.png
 packages.yml → Flutter macOS release → tool/macos/package.sh → ditto --arch arm64 → 逐个检查 Mach-O 架构与应用签名 → hdiutil 创建并验证 Apple Silicon DMG
 ```
+
+## Mac 自动更新
+
+```
+启动 / 每 12 小时 / 手动检查 → Updates → Sparkle 2.11.0 → HTTPS appcast.xml
+设置菜单 ↔ MacUpdates ↔ lanchat/updates ↔ Updates → 菜单栏红点
+主机文件收发 / HTTP 响应流 / 客户端上传下载 → TransferActivity.busy → MacUpdates → Updates
+签名验证 → 后台下载 → 退出安装或用户选择重启 → 传输结束后延迟两秒重启 → 恢复会话
+```
+
+Sparkle 通过 Swift Package Manager 固定版本。沙盒使用 Installer Launcher XPC 和 spks、spki 两个服务，复用已有网络客户端权限。更新清单绑定应用标识，清单与 DMG 使用独立的 Sparkle Ed25519 签名。关闭窗口保持运行，退出才触发已下载更新的安装。

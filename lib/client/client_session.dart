@@ -8,6 +8,7 @@ import 'package:web_socket_channel/status.dart' as ws_status;
 import '../core/models/chat_message.dart';
 import '../core/models/peer.dart';
 import '../core/protocol/ws_event.dart';
+import '../core/transfer_activity.dart';
 import '../core/session/chat_session.dart';
 import '../storage/app_storage.dart';
 import 'transfer_client.dart';
@@ -220,7 +221,10 @@ class ClientSession extends ChatSession {
   }
 
   @override
-  Future<void> sendFile(LocalFileSource file) async {
+  Future<void> sendFile(LocalFileSource file) =>
+      TransferActivity.during(() => _sendFile(file));
+
+  Future<void> _sendFile(LocalFileSource file) async {
     if (_status != SessionStatus.connected) throw StateError('尚未连接到主机');
     final transfer = OutgoingTransfer(id: const Uuid().v4(), name: file.name, size: file.size);
     _outgoing.add(transfer);
@@ -257,7 +261,7 @@ class ClientSession extends ChatSession {
 
   @override
   Future<String> ensureLocal(FileMeta file) {
-    return _inflightDownloads.putIfAbsent(file.id, () async {
+    return _inflightDownloads.putIfAbsent(file.id, () => TransferActivity.during(() async {
       try {
         final existing = await localPathFor(file);
         if (existing != null) return existing;
@@ -288,7 +292,7 @@ class ClientSession extends ChatSession {
         unawaited(_inflightDownloads.remove(file.id));
         notifyListeners();
       }
-    });
+    }));
   }
 
   @override

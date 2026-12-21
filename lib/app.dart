@@ -9,6 +9,7 @@ import 'ui/pages/home/home_page.dart';
 import 'ui/theme.dart';
 import 'ui/theme_controller.dart';
 import 'ui/widgets/native_window_theme.dart';
+import 'ui/widgets/mac_updates.dart';
 
 class LanChatApp extends StatelessWidget {
   const LanChatApp({super.key, required this.storage});
@@ -34,6 +35,7 @@ class LanChatApp extends StatelessWidget {
         onDeviceNameChanged: (value) =>
             unawaited(storage.settings.setDeviceName(value)),
         child: MaterialApp(
+          scaffoldMessengerKey: MacUpdates.messenger,
           locale: locale,
           onGenerateTitle: (context) => context.l10n.appName,
           debugShowCheckedModeBanner: false,
