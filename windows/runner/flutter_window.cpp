@@ -141,15 +141,15 @@ EncodableList ReadClipboardFiles(HWND window) {
   std::vector<BYTE> bytes;
   const wchar_t* extension = L".png";
   UINT png = RegisterClipboardFormatW(L"PNG");
-  if (HANDLE handle = GetClipboardData(png)) {
-    if (auto data = static_cast<const BYTE*>(GlobalLock(handle))) {
-      bytes.assign(data, data + GlobalSize(handle));
-      GlobalUnlock(handle);
+  if (HANDLE image = GetClipboardData(png)) {
+    if (auto data = static_cast<const BYTE*>(GlobalLock(image))) {
+      bytes.assign(data, data + GlobalSize(image));
+      GlobalUnlock(image);
     }
-  } else if (HANDLE handle = GetClipboardData(CF_DIB)) {
+  } else if (HANDLE dib = GetClipboardData(CF_DIB)) {
     // CF_DIB is a BMP file without its file header; prepend one.
-    if (auto data = static_cast<const BYTE*>(GlobalLock(handle))) {
-      SIZE_T size = GlobalSize(handle);
+    if (auto data = static_cast<const BYTE*>(GlobalLock(dib))) {
+      SIZE_T size = GlobalSize(dib);
       if (size >= sizeof(BITMAPINFOHEADER)) {
         auto* info = reinterpret_cast<const BITMAPINFOHEADER*>(data);
         DWORD colors = info->biClrUsed;
@@ -168,7 +168,7 @@ EncodableList ReadClipboardFiles(HWND window) {
         bytes.insert(bytes.end(), data, data + size);
         extension = L".bmp";
       }
-      GlobalUnlock(handle);
+      GlobalUnlock(dib);
     }
   }
   CloseClipboard();
