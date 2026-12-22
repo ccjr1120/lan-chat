@@ -35,9 +35,10 @@ After switching networks or enabling a hotspot, select the refresh icon in the i
 ## Messages and files
 
 - Type a message or select the attachment button to choose files.
-- Select the folder icon to see synced files, newest first. When reading older messages, use the down arrow to jump to the latest message.
-- Select a received file to open it, or use its share button to send it to another app.
-- In a browser, you can also drag in files or paste screenshots. Press Enter to send text or Shift+Enter for a new line.
+- Select the folder icon to see synced files, newest first. In a wide Mac or Windows window, the files open in a side panel next to the chat. When reading older messages, use the down arrow to jump to the latest message.
+- Select a received file to open it. On phones, use its share button to send it to another app.
+- On Mac and Windows, right-click a file to open, copy (then paste it in Finder or File Explorer), show it in Finder or File Explorer, or share it. Saved files have a folder button that shows them directly.
+- On Mac, Windows and in a browser, drag files into the chat to send them. You can also paste files copied in Finder or File Explorer, or screenshots, into the message box and confirm to send. Press Enter to send text or Shift+Enter for a new line.
 - If a transfer is interrupted, send the file again.
 - The device button in the chat header lists connected devices.
 
@@ -45,7 +46,12 @@ When the host returns to the home screen, the session ends. If other devices are
 
 ## Settings
 
-Use the settings button on the home screen to change the device name, theme, or language. Theme and language follow the system by default. A changed device name takes effect the next time you create or join a session.
+Select the gear on the home or chat screen (or press ⌘, on Mac, Ctrl+, on Windows) to open Settings:
+
+- General: device name (select Save; it takes effect the next time you create or join a session) and interface language.
+- Appearance: light, dark, or follow the system.
+- Files (Mac and Windows): download location. Files from other devices are saved to your Downloads folder by default. You can choose another folder or switch back. Files with the same name are saved as `name (1).ext`. Files you send are not copied there.
+- Updates: current version, update check and automatic downloads.
 
 ## Windows and Android updates
 
@@ -58,6 +64,8 @@ Starting with 1.4.0, LAN Chat checks GitHub at launch and every 12 hours while r
 On Android, select Update in Settings and allow installs from LAN Chat if prompted. Return to the app to confirm installation. Windows installs for the current user without administrator rights.
 
 On Mac and iPhone, allow LAN Chat to access the local network to find and connect to nearby devices.
+
+The Mac app runs in the system sandbox. It can write to Downloads by default. When you choose another download folder in Settings, macOS remembers the permission, so you don't need to choose it again after restarting.
 
 When a Windows PC is the host, Windows Firewall prompts the first time you create a session. Allow access on **private networks**. If the current network is marked as public, change it to private in Settings, or allow the app in Windows Firewall.
 

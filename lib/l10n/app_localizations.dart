@@ -949,6 +949,258 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'or'**
   String get orDivider;
+
+  /// No description provided for @settingsGeneral.
+  ///
+  /// In en, this message translates to:
+  /// **'General'**
+  String get settingsGeneral;
+
+  /// No description provided for @settingsAppearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get settingsAppearance;
+
+  /// No description provided for @settingsFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Files'**
+  String get settingsFiles;
+
+  /// No description provided for @settingsUpdates.
+  ///
+  /// In en, this message translates to:
+  /// **'Updates'**
+  String get settingsUpdates;
+
+  /// No description provided for @deviceNameSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. The new name applies the next time you start or join a session.'**
+  String get deviceNameSaved;
+
+  /// No description provided for @deviceNameDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown to other devices in sessions and nearby lists.'**
+  String get deviceNameDetail;
+
+  /// No description provided for @themeDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow the system or keep a fixed appearance.'**
+  String get themeDetail;
+
+  /// No description provided for @languageDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Language used by the app interface.'**
+  String get languageDetail;
+
+  /// No description provided for @downloadLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Download location'**
+  String get downloadLocation;
+
+  /// No description provided for @downloadLocationDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Files received from other devices are saved here.'**
+  String get downloadLocationDetail;
+
+  /// No description provided for @downloadLocationDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get downloadLocationDefault;
+
+  /// No description provided for @changeFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Change…'**
+  String get changeFolder;
+
+  /// No description provided for @useDefaultFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Use Downloads'**
+  String get useDefaultFolder;
+
+  /// No description provided for @chooseDownloadFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose download folder'**
+  String get chooseDownloadFolder;
+
+  /// No description provided for @downloadFolderChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'New files will be saved to this folder.'**
+  String get downloadFolderChanged;
+
+  /// No description provided for @downloadFolderUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t use this folder: {value0}'**
+  String downloadFolderUnavailable(String value0);
+
+  /// No description provided for @showInFinder.
+  ///
+  /// In en, this message translates to:
+  /// **'Show in Finder'**
+  String get showInFinder;
+
+  /// No description provided for @showInExplorer.
+  ///
+  /// In en, this message translates to:
+  /// **'Show in File Explorer'**
+  String get showInExplorer;
+
+  /// No description provided for @openInFinder.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in Finder'**
+  String get openInFinder;
+
+  /// No description provided for @openInExplorer.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in File Explorer'**
+  String get openInExplorer;
+
+  /// No description provided for @currentVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {value0}'**
+  String currentVersion(String value0);
+
+  /// No description provided for @checkForUpdates.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for Updates'**
+  String get checkForUpdates;
+
+  /// No description provided for @updateToVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Update to v{value0}'**
+  String updateToVersion(String value0);
+
+  /// No description provided for @updateAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'A new version is available'**
+  String get updateAvailable;
+
+  /// No description provided for @autoDownloadUpdates.
+  ///
+  /// In en, this message translates to:
+  /// **'Download updates automatically'**
+  String get autoDownloadUpdates;
+
+  /// No description provided for @autoInstallOnQuit.
+  ///
+  /// In en, this message translates to:
+  /// **'Download automatically and install on quit'**
+  String get autoInstallOnQuit;
+
+  /// No description provided for @open.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get open;
+
+  /// No description provided for @copyFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get copyFile;
+
+  /// No description provided for @fileCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'File copied'**
+  String get fileCopied;
+
+  /// No description provided for @copyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to copy: {value0}'**
+  String copyFailed(String value0);
+
+  /// No description provided for @copyAllText.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy All'**
+  String get copyAllText;
+
+  /// No description provided for @savedFile.
+  ///
+  /// In en, this message translates to:
+  /// **'{value0} · Saved'**
+  String savedFile(String value0);
+
+  /// No description provided for @fileDownloadHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{value0} · Click to download'**
+  String fileDownloadHint(String value0);
+
+  /// No description provided for @dropFilesToSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop files to send'**
+  String get dropFilesToSend;
+
+  /// No description provided for @dropFilesDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Files are sent one by one to everyone in this session.'**
+  String get dropFilesDetail;
+
+  /// No description provided for @foldersNotSupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Folders can\'t be sent. Compress them first.'**
+  String get foldersNotSupported;
+
+  /// No description provided for @sendFilesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Send this file?} other{Send {count} files?}}'**
+  String sendFilesTitle(int count);
+
+  /// No description provided for @moreFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'and {value0} more'**
+  String moreFiles(int value0);
+
+  /// No description provided for @closeFilesPanel.
+  ///
+  /// In en, this message translates to:
+  /// **'Close files panel'**
+  String get closeFilesPanel;
+
+  /// No description provided for @composerShortcutHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter to send · Shift+Enter for a new line · Paste or drop files to send'**
+  String get composerShortcutHint;
+
+  /// No description provided for @recentSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent sessions'**
+  String get recentSessions;
+
+  /// No description provided for @noRecentSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'No recent sessions'**
+  String get noRecentSessions;
 }
 
 class _AppLocalizationsDelegate

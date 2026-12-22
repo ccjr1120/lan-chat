@@ -287,5 +287,103 @@
   "app": "App",
   "unnamedDevice": "Unnamed device",
   "hostSuffix": " (host)",
-  "orDivider": "or"
+  "orDivider": "or",
+  "settingsGeneral": "General",
+  "settingsAppearance": "Appearance",
+  "settingsFiles": "Files",
+  "settingsUpdates": "Updates",
+  "deviceNameSaved": "Saved. The new name applies the next time you start or join a session.",
+  "deviceNameDetail": "Shown to other devices in sessions and nearby lists.",
+  "themeDetail": "Follow the system or keep a fixed appearance.",
+  "languageDetail": "Language used by the app interface.",
+  "downloadLocation": "Download location",
+  "downloadLocationDetail": "Files received from other devices are saved here.",
+  "downloadLocationDefault": "Default",
+  "changeFolder": "Change…",
+  "useDefaultFolder": "Use Downloads",
+  "chooseDownloadFolder": "Choose download folder",
+  "downloadFolderChanged": "New files will be saved to this folder.",
+  "downloadFolderUnavailable": "Can't use this folder: {value0}",
+  "@downloadFolderUnavailable": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "showInFinder": "Show in Finder",
+  "showInExplorer": "Show in File Explorer",
+  "openInFinder": "Open in Finder",
+  "openInExplorer": "Open in File Explorer",
+  "currentVersion": "Version {value0}",
+  "@currentVersion": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "checkForUpdates": "Check for Updates",
+  "updateToVersion": "Update to v{value0}",
+  "@updateToVersion": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "updateAvailable": "A new version is available",
+  "autoDownloadUpdates": "Download updates automatically",
+  "autoInstallOnQuit": "Download automatically and install on quit",
+  "open": "Open",
+  "copyFile": "Copy",
+  "fileCopied": "File copied",
+  "copyFailed": "Failed to copy: {value0}",
+  "@copyFailed": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "copyAllText": "Copy All",
+  "savedFile": "{value0} · Saved",
+  "@savedFile": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "fileDownloadHint": "{value0} · Click to download",
+  "@fileDownloadHint": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "dropFilesToSend": "Drop files to send",
+  "dropFilesDetail": "Files are sent one by one to everyone in this session.",
+  "foldersNotSupported": "Folders can't be sent. Compress them first.",
+  "sendFilesTitle": "{count, plural, one{Send this file?} other{Send {count} files?}}",
+  "@sendFilesTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "moreFiles": "and {value0} more",
+  "@moreFiles": {
+    "placeholders": {
+      "value0": {
+        "type": "int"
+      }
+    }
+  },
+  "closeFilesPanel": "Close files panel",
+  "composerShortcutHint": "Enter to send · Shift+Enter for a new line · Paste or drop files to send",
+  "recentSessions": "Recent sessions",
+  "noRecentSessions": "No recent sessions"
 }

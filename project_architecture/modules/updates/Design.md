@@ -2,7 +2,7 @@
 
 ## 职责和接口
 
-main 启动 AppUpdates.start。SettingsMenu 监听 version、automatic，并调用 check 和 toggle。AppUpdates.messenger 显示手动检查结果和传输等待提示。iOS 不启用，Mac 继续通过 lanchat/updates 与 Sparkle 通信。
+main 启动 AppUpdates.start。设置页「更新」分组监听 version、automatic，并调用 check 和 toggle；首页 / 聊天页齿轮 SettingsButton 监听 version 显示红点。AppUpdates.messenger 显示手动检查结果和传输等待提示。iOS 不启用，Mac 继续通过 lanchat/updates 与 Sparkle 通信。
 
 ## Windows 与 Android
 

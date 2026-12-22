@@ -272,6 +272,7 @@ class ClientSession extends ChatSession {
           id: file.id,
           name: file.name,
           expectedSize: file.size,
+          received: true,
           write: (part) => _transfer.download(file, part.path, onProgress: (received, total) {
             final size = total > 0 ? total : file.size;
             final value = size > 0 ? (received / size).clamp(0, 1).toDouble() : 0.0;

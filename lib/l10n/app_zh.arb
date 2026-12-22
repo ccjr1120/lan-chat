@@ -287,5 +287,103 @@
   "app": "App",
   "unnamedDevice": "未命名设备",
   "hostSuffix": "（主机）",
-  "orDivider": "或"
+  "orDivider": "或",
+  "settingsGeneral": "通用",
+  "settingsAppearance": "外观",
+  "settingsFiles": "文件",
+  "settingsUpdates": "更新",
+  "deviceNameSaved": "已保存，下次创建或加入会话时生效。",
+  "deviceNameDetail": "其他设备在会话和附近列表中看到的名称。",
+  "themeDetail": "跟随系统，或固定为浅色 / 深色。",
+  "languageDetail": "应用界面使用的语言。",
+  "downloadLocation": "下载位置",
+  "downloadLocationDetail": "其他设备发来的文件会保存到这里。",
+  "downloadLocationDefault": "默认",
+  "changeFolder": "更改…",
+  "useDefaultFolder": "恢复默认",
+  "chooseDownloadFolder": "选择下载文件夹",
+  "downloadFolderChanged": "新收到的文件将保存到该文件夹。",
+  "downloadFolderUnavailable": "无法使用该文件夹：{value0}",
+  "@downloadFolderUnavailable": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "showInFinder": "在 Finder 中显示",
+  "showInExplorer": "在资源管理器中显示",
+  "openInFinder": "在 Finder 中打开",
+  "openInExplorer": "在资源管理器中打开",
+  "currentVersion": "版本 {value0}",
+  "@currentVersion": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "checkForUpdates": "检查更新",
+  "updateToVersion": "更新至 v{value0}",
+  "@updateToVersion": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "updateAvailable": "有新版本可用",
+  "autoDownloadUpdates": "自动下载更新",
+  "autoInstallOnQuit": "自动下载，退出时安装",
+  "open": "打开",
+  "copyFile": "复制",
+  "fileCopied": "文件已复制",
+  "copyFailed": "复制失败：{value0}",
+  "@copyFailed": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "copyAllText": "复制全文",
+  "savedFile": "{value0} · 已保存",
+  "@savedFile": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "fileDownloadHint": "{value0} · 点击下载",
+  "@fileDownloadHint": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "dropFilesToSend": "松开即可发送",
+  "dropFilesDetail": "文件会逐个发送给会话中的所有设备。",
+  "foldersNotSupported": "暂不支持发送文件夹，请先压缩。",
+  "sendFilesTitle": "{count, plural, other{发送 {count} 个文件？}}",
+  "@sendFilesTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "moreFiles": "等 {value0} 个",
+  "@moreFiles": {
+    "placeholders": {
+      "value0": {
+        "type": "int"
+      }
+    }
+  },
+  "closeFilesPanel": "关闭文件面板",
+  "composerShortcutHint": "Enter 发送 · Shift+Enter 换行 · 可粘贴或拖入文件",
+  "recentSessions": "最近会话",
+  "noRecentSessions": "还没有会话"
 }

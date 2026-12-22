@@ -12,11 +12,12 @@ import '../../../l10n/ui_strings.dart';
 import '../../../server/host_session.dart';
 import '../../../storage/app_storage.dart';
 import '../../theme.dart';
+import '../../theme_controller.dart';
 import '../../widgets/feature_icon.dart';
 import '../../widgets/join_request_dialog.dart';
-import '../../widgets/settings_menu.dart';
 import '../../widgets/workspace_panel.dart';
 import '../chat/chat_page.dart';
+import '../settings/settings_page.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key, required this.storage});
@@ -258,7 +259,7 @@ class _HomePageState extends State<HomePage> {
                   ),
                   child: Align(
                     alignment: wide
-                        ? const Alignment(0, -.25)
+                        ? const Alignment(0, -.4)
                         : Alignment.topCenter,
                     child: SizedBox(
                       width: wide ? 940 : 520,
@@ -269,8 +270,8 @@ class _HomePageState extends State<HomePage> {
                             children: [
                               Image.asset(
                                 'assets/lan.png',
-                                width: 56,
-                                height: 56,
+                                width: 44,
+                                height: 44,
                               ),
                               const SizedBox(width: 12),
                               Expanded(
@@ -279,21 +280,43 @@ class _HomePageState extends State<HomePage> {
                                   children: [
                                     Text(
                                       context.l10n.appName,
-                                      style: theme.headlineMedium,
+                                      style: theme.titleLarge,
                                     ),
-                                    Text(
-                                      widget.storage.settings.deviceName,
-                                      style: theme.bodySmall,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
+                                    // 点击设备名直接进入设置页修改。
+                                    InkWell(
+                                      borderRadius: BorderRadius.circular(6),
+                                      onTap: () => SettingsPage.open(context),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            LucideIcons.monitorSmartphone,
+                                            size: 13,
+                                            color: AppColors.of(
+                                              context,
+                                            ).textSecondary,
+                                          ),
+                                          const SizedBox(width: 5),
+                                          Flexible(
+                                            child: Text(
+                                              AppPreferences.of(
+                                                context,
+                                              ).deviceName,
+                                              style: theme.bodySmall,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ],
                                 ),
                               ),
-                              const SettingsMenu(),
+                              const SettingsButton(),
                             ],
                           ),
-                          SizedBox(height: wide ? 24 : 18),
+                          SizedBox(height: wide ? 20 : 16),
                           Card(
                             child: Padding(
                               padding: EdgeInsets.all(wide ? 28 : 18),
@@ -511,7 +534,6 @@ class _HomePageState extends State<HomePage> {
   Widget _recentSessions() {
     final l = context.l10n;
     final theme = Theme.of(context).textTheme;
-    final zh = l.localeName.startsWith('zh');
     final local = MaterialLocalizations.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -520,15 +542,12 @@ class _HomePageState extends State<HomePage> {
           constraints: const BoxConstraints(minHeight: 48),
           child: Align(
             alignment: Alignment.centerLeft,
-            child: Text(
-              zh ? '最近会话' : 'Recent sessions',
-              style: theme.titleMedium,
-            ),
+            child: Text(l.recentSessions, style: theme.titleMedium),
           ),
         ),
         const SizedBox(height: 8),
         if (_recent.isEmpty)
-          Text(zh ? '还没有会话' : 'No recent sessions', style: theme.bodySmall)
+          Text(l.noRecentSessions, style: theme.bodySmall)
         else
           ConstrainedBox(
             constraints: const BoxConstraints(maxHeight: 360),

@@ -18,6 +18,7 @@
 | 设备发现 | bonsoir 7.1.5（mDNS，服务类型 `_lanchat._tcp`） |
 | 本地网络信息 | network_info_plus 8.2.1（8.2.2 与 bonsoir 7.1.5 的 dbus 依赖冲突） |
 | 文件 | file_picker 13.1.0、path_provider 2.1.6、open_filex 4.7.0、share_plus 13.3.1、mime 2.1.0 |
+| 桌面拖放 | desktop_drop 0.8.4（0.9.x 需要 cross_file 0.4，与 share_plus 13.3.1 的 cross_file 0.3 冲突） |
 | 本地化 | flutter_localizations（随 Flutter SDK 锁定）、intl 0.20.3；ARB + Flutter gen-l10n |
 | 其他 | qr_flutter 4.1.0、uuid 4.6.0、path 1.9.1 |
 | 图标 | App：lucide_icons_flutter 3.1.24；网页：lucide-static 1.54.0 和自绘内联 SVG（保留上游许可） |
@@ -123,7 +124,7 @@ token 通过 `?token=` 或 `Authorization: Bearer` 传递。它只在对应 WS �
    - HTTP 接口依赖 WS 加入后下发的 token，未加入的设备无法读取历史或文件。
 3. **网页端离线自包含**：单个 HTML 文件，通过 rootBundle 读取后内存托管；Lucide SVG 内联在 HTML 中并保留许可，无 CDN、运行时第三方 JS 或构建步骤。
 4. **文件名传输**：上传时文件名同时放在查询参数 `name` 中，规避各客户端对 multipart `filename` 非 ASCII 字符编码不一致的问题。
-5. **存储位置**：设置和历史放在 ApplicationSupport，文件放在 `Documents/files/<fileId>/<name>`（iOS 可在“文件”App 查看）。
+5. **存储位置**：设置、历史和文件索引 `file_index.json` 放在 ApplicationSupport。自己发出的文件与移动端收到的文件放在 `Documents/files/<fileId>/<name>`（iOS 可在“文件”App 查看）。桌面端收到的文件（客户端下载、主机接收上传）直接以原文件名保存到下载位置，默认系统「下载」文件夹，可在设置页修改，重名追加 ` (1)`；索引记录文件 ID 到实际路径，查找时先查索引再回退内部目录。下载位置不可写时回退内部目录，清空记录不删除下载位置中的文件。
 6. **安全边界**：仅适用于可信局域网；通信为明文，token 仅用于区分是否已加入会话。
 
 ## UI 第三方库选型（2026-10-10）
@@ -144,13 +145,25 @@ token 通过 `?token=` 或 `Authorization: Bearer` 传递。它只在对应 WS �
 
 ## App 主题、系统标题与精简界面
 
-App 在 `lib/app.dart` 配置 Material 3 明暗主题。SettingsMenu 提供设备名称、主题和界面语言设置。设备名在下次创建或加入会话时生效，主题与语言默认跟随系统，选择经 SettingsStore 保存。AppColors 与网页 CSS 变量统一主色、正文、分隔线与消息气泡配色，网页可以通过设置菜单覆盖系统主题。
+App 在 `lib/app.dart` 配置 Material 3 明暗主题。设置页（SettingsPage）提供设备名称、界面语言、主题、桌面端下载位置与更新设置；首页 / 聊天页齿轮、macOS 应用菜单「设置…」（⌘,）和 Windows Ctrl+, 打开同一页面。设备名在下次创建或加入会话时生效，主题与语言默认跟随系统，选择经 SettingsStore 保存。AppColors 与网页 CSS 变量统一主色、正文、分隔线与消息气泡配色，网页可以通过设置菜单覆盖系统主题。
 
-App 包含首页和聊天页。首页允许直接创建、手动输入地址或通过 mDNS 点选附近会话。每个本机会话使用独立记录文件，首页提供最近会话列表。主机首次进入时自动展示二维码，其他设备加入或本机发起分享后收起，顶栏可以再次打开。聊天页与内置网页均能查看会话文件、返回最新消息。主机离开时结束会话，有其他设备在线时先确认。
+App 包含首页、聊天页和设置页。首页允许直接创建、手动输入地址或通过 mDNS 点选附近会话。每个本机会话使用独立记录文件，首页提供最近会话列表。主机首次进入时自动展示二维码，其他设备加入或本机发起分享后收起，顶栏可以再次打开。聊天页与内置网页均能查看会话文件、返回最新消息。主机离开时结束会话，有其他设备在线时先确认。
 
 首页与聊天页共享 WorkspaceBackground。首页使用统一的品牌和设备栏，宽屏双列，窄屏单列。macOS 保留原生窗口标题与按钮，`lanchat/window` 的 `setStyle` 同步 LAN Chat 标题和窗口主题。
 
 App 微动效统一为 200ms easeOutCubic，集中在 `lib/ui/widgets/motion.dart`（AppMotion 常量、FadeSlideIn 入场），不新增依赖；主题切换为 250ms 淡入淡出（MaterialApp themeAnimationDuration/Curve）。首页把创建和加入放入同一操作区，附近设备与最近记录列在下方。
+
+## 桌面端文件操作
+
+```
+设置页「更改…」→ file_picker 选择文件夹 → 写入探测 → (macOS) lanchat/files bookmark → SettingsStore.downloadDir → FileStore.receiveDir
+启动 → (macOS) resolveBookmark → startAccessingSecurityScopedResource → receiveDir；失败回退系统「下载」
+文件右键 → ensureLocal → lanchat/files：copyFiles（NSPasteboard / CF_HDROP）、reveal（Finder / SHOpenFolderAndSelectItems）
+拖入窗口 → desktop_drop → (macOS) 拖放 bookmark 访问 → sendFile 逐个发送
+输入框粘贴 → lanchat/files clipboardFiles（文件路径或截图临时 PNG/BMP）→ 确认 → sendFile；无文件时按文字粘贴
+```
+
+原生实现：macOS `macos/Runner/MainFlutterWindow.swift`（FileBridge），Windows `windows/runner/flutter_window.cpp`。macOS 新增 `com.apple.security.files.bookmarks.app-scope`，用于保存自选下载位置的授权。HTTP / WebSocket 协议与网页端不变。
 
 ## 会话与文件数据流
 
@@ -159,7 +172,7 @@ App 微动效统一为 200ms easeOutCubic，集中在 `lib/ui/widgets/motion.dar
 主机本地文件 / HTTP 上传 → FileStore 分块写入 → 同目录改名
 文字 / 已保存文件 → 对应 JSONL 串行写入 → 消息快照与文件索引 → 广播
 App / 网页 → 当前已同步消息 → 会话文件列表 → 按需打开或下载
-App 下载 → 独立临时文件 → 核对字节数 → 改名 → 打开或分享
+App 下载 → 独立临时文件（桌面端位于下载位置）→ 核对字节数 → 改名（重名追加序号）→ 记录索引 → 打开、复制、显示或分享
 ```
 
 传输进度与消息快照分别更新。主机在记录写入成功后才发布，写入失败不阻断下一条。网页按行更新消息和上传进度，历史同步与语言切换时重建列表。HTTP 与 WebSocket 事件、鉴权和协议版本保持不变。
@@ -201,7 +214,7 @@ packages.yml → Flutter macOS release → tool/macos/package.sh → ditto --arc
 
 ```
 启动 / 每 12 小时 / 手动检查 → Updates → Sparkle 2.11.0 → HTTPS appcast.xml
-设置菜单 ↔ AppUpdates ↔ lanchat/updates ↔ Updates → 菜单栏红点
+设置页 ↔ AppUpdates ↔ lanchat/updates ↔ Updates → 菜单栏红点
 主机文件收发 / HTTP 响应流 / 客户端上传下载 → TransferActivity.busy → AppUpdates → Updates
 签名验证 → 后台下载 → 退出安装或用户选择重启 → 传输结束后延迟两秒重启 → 恢复会话
 ```
@@ -218,6 +231,6 @@ vX.Y.Z 标签 → packages.yml → macOS ARM64 DMG 产物
   → GitHub Release → 比对远端 DMG 摘要 → GitHub Pages 发布 appcast.xml
 ```
 
-发布前同步递增 pubspec.yaml 的版本和构建号，后者对应 CFBundleVersion。v1.4.0 对应构建号 8，更新清单使用 releases/v1.4.0.md，DMG 内的应用为 LAN Chat.app。签名任务仅在版本标签上运行，签名步骤通过 Actions Secret SPARKLE_PRIVATE_KEY 与标准输入提供密钥，项目中仅包含公钥。客户端通过 https://ccjr1120.github.io/lan-chat/appcast.xml 获取已签名清单，使用完整 DMG 更新。发布阶段检查最新版本，避免旧构建覆盖新清单。
+发布前同步递增 pubspec.yaml 的版本和构建号，后者对应 CFBundleVersion。v1.5.0 对应构建号 9，更新清单使用 releases/v1.5.0.md，DMG 内的应用为 LAN Chat.app。签名任务仅在版本标签上运行，签名步骤通过 Actions Secret SPARKLE_PRIVATE_KEY 与标准输入提供密钥，项目中仅包含公钥。客户端通过 https://ccjr1120.github.io/lan-chat/appcast.xml 获取已签名清单，使用完整 DMG 更新。发布阶段检查最新版本，避免旧构建覆盖新清单。
 
 AppKit 从主线程加载窗口和菜单栏，原生桥接初始化使用 MainActor.assumeIsolated 保持同步，以便 Dart 启动时可以立即读取更新设置。
