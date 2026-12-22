@@ -231,6 +231,6 @@ vX.Y.Z 标签 → packages.yml → macOS ARM64 DMG 产物
   → GitHub Release → 比对远端 DMG 摘要 → GitHub Pages 发布 appcast.xml
 ```
 
-发布前同步递增 pubspec.yaml 的版本和构建号，后者对应 CFBundleVersion。v1.4.0 对应构建号 8，更新清单使用 releases/v1.4.0.md，DMG 内的应用为 LAN Chat.app。签名任务仅在版本标签上运行，签名步骤通过 Actions Secret SPARKLE_PRIVATE_KEY 与标准输入提供密钥，项目中仅包含公钥。客户端通过 https://ccjr1120.github.io/lan-chat/appcast.xml 获取已签名清单，使用完整 DMG 更新。发布阶段检查最新版本，避免旧构建覆盖新清单。
+发布前同步递增 pubspec.yaml 的版本和构建号，后者对应 CFBundleVersion。v1.5.0 对应构建号 9，更新清单使用 releases/v1.5.0.md，DMG 内的应用为 LAN Chat.app。签名任务仅在版本标签上运行，签名步骤通过 Actions Secret SPARKLE_PRIVATE_KEY 与标准输入提供密钥，项目中仅包含公钥。客户端通过 https://ccjr1120.github.io/lan-chat/appcast.xml 获取已签名清单，使用完整 DMG 更新。发布阶段检查最新版本，避免旧构建覆盖新清单。
 
 AppKit 从主线程加载窗口和菜单栏，原生桥接初始化使用 MainActor.assumeIsolated 保持同步，以便 Dart 启动时可以立即读取更新设置。
