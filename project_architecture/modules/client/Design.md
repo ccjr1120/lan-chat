@@ -15,7 +15,7 @@ App 客户端模式：连接主机 WebSocket 加入会话（含等待确认和�
 
 - `ClientSession(storage, host, port, hostName?)`，`connect()`、`retryNow()`、`dismissTransfer()`。
 - `address`、`webUrl`。
-- `ChatSession` 全部接口。`ensureLocal(file)` 会在文件不在本地时下载到 `files/<id>/<name>`，同一文件的并发请求会合并。读取缓存和下载完成时核对元数据中的字节数，校验通过才使用。上传按请求进度比例换算文件字节数，过期连接的上传响应不写入新会话。
+- `ChatSession` 全部接口。`ensureLocal(file)` 会在文件不在本地时下载（桌面端到下载位置，移动端到 `files/<id>/<name>`），同一文件的并发请求会合并。读取缓存和下载完成时核对元数据中的字节数，校验通过才使用。上传按请求进度比例换算文件字节数，过期连接的上传响应不写入新会话。
 
 ## 状态机
 

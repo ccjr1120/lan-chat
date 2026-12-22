@@ -473,4 +473,151 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get orDivider => '或';
+
+  @override
+  String get settingsGeneral => '通用';
+
+  @override
+  String get settingsAppearance => '外观';
+
+  @override
+  String get settingsFiles => '文件';
+
+  @override
+  String get settingsUpdates => '更新';
+
+  @override
+  String get deviceNameSaved => '已保存，下次创建或加入会话时生效。';
+
+  @override
+  String get deviceNameDetail => '其他设备在会话和附近列表中看到的名称。';
+
+  @override
+  String get themeDetail => '跟随系统，或固定为浅色 / 深色。';
+
+  @override
+  String get languageDetail => '应用界面使用的语言。';
+
+  @override
+  String get downloadLocation => '下载位置';
+
+  @override
+  String get downloadLocationDetail => '其他设备发来的文件会保存到这里。';
+
+  @override
+  String get downloadLocationDefault => '默认';
+
+  @override
+  String get changeFolder => '更改…';
+
+  @override
+  String get useDefaultFolder => '恢复默认';
+
+  @override
+  String get chooseDownloadFolder => '选择下载文件夹';
+
+  @override
+  String get downloadFolderChanged => '新收到的文件将保存到该文件夹。';
+
+  @override
+  String downloadFolderUnavailable(String value0) {
+    return '无法使用该文件夹：$value0';
+  }
+
+  @override
+  String get showInFinder => '在 Finder 中显示';
+
+  @override
+  String get showInExplorer => '在资源管理器中显示';
+
+  @override
+  String get openInFinder => '在 Finder 中打开';
+
+  @override
+  String get openInExplorer => '在资源管理器中打开';
+
+  @override
+  String currentVersion(String value0) {
+    return '版本 $value0';
+  }
+
+  @override
+  String get checkForUpdates => '检查更新';
+
+  @override
+  String updateToVersion(String value0) {
+    return '更新至 v$value0';
+  }
+
+  @override
+  String get updateAvailable => '有新版本可用';
+
+  @override
+  String get autoDownloadUpdates => '自动下载更新';
+
+  @override
+  String get autoInstallOnQuit => '自动下载，退出时安装';
+
+  @override
+  String get open => '打开';
+
+  @override
+  String get copyFile => '复制';
+
+  @override
+  String get fileCopied => '文件已复制';
+
+  @override
+  String copyFailed(String value0) {
+    return '复制失败：$value0';
+  }
+
+  @override
+  String get copyAllText => '复制全文';
+
+  @override
+  String savedFile(String value0) {
+    return '$value0 · 已保存';
+  }
+
+  @override
+  String fileDownloadHint(String value0) {
+    return '$value0 · 点击下载';
+  }
+
+  @override
+  String get dropFilesToSend => '松开即可发送';
+
+  @override
+  String get dropFilesDetail => '文件会逐个发送给会话中的所有设备。';
+
+  @override
+  String get foldersNotSupported => '暂不支持发送文件夹，请先压缩。';
+
+  @override
+  String sendFilesTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '发送 $count 个文件？',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String moreFiles(int value0) {
+    return '等 $value0 个';
+  }
+
+  @override
+  String get closeFilesPanel => '关闭文件面板';
+
+  @override
+  String get composerShortcutHint => 'Enter 发送 · Shift+Enter 换行 · 可粘贴或拖入文件';
+
+  @override
+  String get recentSessions => '最近会话';
+
+  @override
+  String get noRecentSessions => '还没有会话';
 }

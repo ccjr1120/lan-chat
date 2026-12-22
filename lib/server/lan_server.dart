@@ -199,11 +199,13 @@ class LanServer extends ChangeNotifier {
     final id = _uuid.v4();
     final safeName = FileStore.sanitizeFileName(name);
     try {
+      // 其他设备上传的文件保存到下载位置；主机自己发出的保留在内部目录。
       final saved = await files.importStream(
         id: id,
         name: safeName,
         source: source,
         onProgress: onProgress,
+        received: sender.id != host.id,
       );
       final message = ChatMessage(
         id: _uuid.v4(),
@@ -222,8 +224,7 @@ class LanServer extends ChangeNotifier {
       return message;
     } catch (_) {
       // 每次上传有独立 ID，写入或发布失败时清理本次操作的文件。
-      final dir = files.dirFor(id);
-      if (await dir.exists()) await dir.delete(recursive: true);
+      await files.delete(id);
       rethrow;
     }
   });
@@ -237,9 +238,9 @@ class LanServer extends ChangeNotifier {
     _fileIndex.clear();
     _broadcast(const WsEvent(WsEventType.history, <Object>[]));
     notifyListeners();
+    // 下载位置里的文件属于用户，只删除内部副本。
     for (final id in fileIds) {
-      final dir = files.dirFor(id);
-      if (await dir.exists()) await dir.delete(recursive: true);
+      await files.forget(id);
     }
   }
 

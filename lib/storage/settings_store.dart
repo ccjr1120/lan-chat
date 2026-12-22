@@ -6,7 +6,7 @@ import 'package:uuid/uuid.dart';
 
 import '../core/models/access_mode.dart';
 
-/// 本机设置：设备 ID、设备名、主机访问模式、主题与界面语言。保存为 `settings.json`。
+/// 本机设置：设备 ID、设备名、主机访问模式、主题、界面语言与下载位置。保存为 `settings.json`。
 class SettingsStore extends ChangeNotifier {
   SettingsStore._(
     this._file,
@@ -15,6 +15,8 @@ class SettingsStore extends ChangeNotifier {
     this._accessMode,
     this._themeMode,
     this._locale,
+    this._downloadDir,
+    this._downloadBookmark,
   );
 
   static const themeModes = ['system', 'light', 'dark'];
@@ -28,12 +30,20 @@ class SettingsStore extends ChangeNotifier {
   AccessMode _accessMode;
   String _themeMode;
   String _locale;
+  String? _downloadDir;
+  String? _downloadBookmark;
 
   String get deviceId => _deviceId;
   String get deviceName => _deviceName;
   AccessMode get accessMode => _accessMode;
   String get themeMode => _themeMode;
   String get locale => _locale;
+
+  /// 用户选择的下载文件夹；null 表示使用系统「下载」文件夹（仅桌面端使用）。
+  String? get downloadDir => _downloadDir;
+
+  /// macOS 沙盒的 security-scoped bookmark（base64），重启后恢复文件夹授权。
+  String? get downloadBookmark => _downloadBookmark;
 
   static Future<SettingsStore> load(File file) async {
     Map<String, dynamic> json = const {};
@@ -57,6 +67,8 @@ class SettingsStore extends ChangeNotifier {
           ? json['themeMode'] as String
           : 'system',
       locales.contains(json['locale']) ? json['locale'] as String : 'system',
+      _nonEmpty(json['downloadDir']),
+      _nonEmpty(json['downloadBookmark']),
     );
     if (json.isEmpty) await store._save();
     return store;
@@ -91,6 +103,15 @@ class SettingsStore extends ChangeNotifier {
     await _save();
   }
 
+  /// [path] 为 null 时恢复系统「下载」文件夹。
+  Future<void> setDownloadDir(String? path, {String? bookmark}) async {
+    if (path == _downloadDir && bookmark == _downloadBookmark) return;
+    _downloadDir = path;
+    _downloadBookmark = path == null ? null : bookmark;
+    notifyListeners();
+    await _save();
+  }
+
   Future<void> _save() async {
     await _file.parent.create(recursive: true);
     await _file.writeAsString(
@@ -100,9 +121,14 @@ class SettingsStore extends ChangeNotifier {
         'accessMode': _accessMode.name,
         'themeMode': _themeMode,
         'locale': _locale,
+        'downloadDir': ?_downloadDir,
+        'downloadBookmark': ?_downloadBookmark,
       }),
     );
   }
+
+  static String? _nonEmpty(Object? value) =>
+      value is String && value.trim().isNotEmpty ? value : null;
 
   static String _defaultDeviceName(String id) {
     final suffix = id.substring(0, 4).toUpperCase();

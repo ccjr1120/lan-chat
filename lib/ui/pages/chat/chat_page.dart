@@ -1,10 +1,13 @@
 import 'dart:async';
+import 'dart:io';
 
+import 'package:desktop_drop/desktop_drop.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:open_filex/open_filex.dart';
+import 'package:path/path.dart' as p;
 import 'package:share_plus/share_plus.dart';
 
 import 'session_files.dart';
@@ -15,13 +18,16 @@ import '../../../core/models/peer.dart';
 import '../../../core/session/chat_session.dart';
 import '../../../l10n/ui_strings.dart';
 import '../../../server/host_session.dart';
+import '../../../storage/native_files.dart';
 import '../../format.dart';
 import '../../theme.dart';
 import '../../widgets/feature_icon.dart';
+import '../../widgets/file_actions.dart';
 import '../../widgets/host_address_card.dart';
 import '../../widgets/message_bubble.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/workspace_panel.dart';
+import '../settings/settings_page.dart';
 
 /// 聊天页：主机与客户端共用，通过 [ChatSession] 区分行为。
 ///
@@ -50,6 +56,22 @@ class _ChatPageState extends State<ChatPage> {
   final _showLatest = ValueNotifier(false);
   bool _showInvite = false;
   bool _autoInvite = true;
+
+  /// 宽屏右侧文件面板是否打开。
+  bool _showFiles = false;
+
+  /// 正在把文件拖入窗口。
+  bool _dragging = false;
+
+  late final FileActions _fileActions = FileActions(
+    open: _openFile,
+    share: _shareFile,
+    copy: _copyFile,
+    reveal: _revealFile,
+  );
+
+  /// 宽屏阈值：文件以右侧面板显示，否则使用底部弹层。
+  static const _sidePanelWidth = 1000.0;
 
   ChatSession get session => widget.session;
 
@@ -184,25 +206,141 @@ class _ChatPageState extends State<ChatPage> {
       _toast(strings.filePickerFailed(strings.diagnostic(e.toString())));
       return;
     }
-    if (mounted && picked.isNotEmpty && _showInvite) {
-      setState(() => _showInvite = false);
-    }
-    for (final file in picked) {
+    await _sendFiles([
+      for (final file in picked)
+        _PendingFile(
+          file.name,
+          () async => file.lengthSync() ?? await file.length() ?? 0,
+          file.readAsByteStream,
+        ),
+    ]);
+  }
+
+  /// 逐个发送文件；选择、拖入与粘贴共用。
+  Future<void> _sendFiles(List<_PendingFile> files) async {
+    final strings = context.l10n;
+    if (!_canSend || files.isEmpty) return;
+    if (_showInvite) setState(() => _showInvite = false);
+    for (final file in files) {
       if (!mounted || !_canSend) break;
       try {
-        final size = file.lengthSync() ?? await file.length() ?? 0;
+        final size = await file.size();
         if (!mounted || !_canSend) break;
         await session.sendFile(
-          LocalFileSource(
-            name: file.name,
-            size: size,
-            openRead: file.readAsByteStream,
-          ),
+          LocalFileSource(name: file.name, size: size, openRead: file.openRead),
         );
       } catch (e) {
-        _toast(strings.fileSendFailed((file.name).toString()));
+        _toast(strings.fileSendFailed(file.name));
       }
     }
+  }
+
+  static _PendingFile _pathFile(String path) {
+    final file = File(path);
+    return _PendingFile(p.basename(path), file.length, file.openRead);
+  }
+
+  /// 拖入窗口的文件；文件夹暂不支持。
+  Future<void> _onDrop(DropDoneDetails details) async {
+    setState(() => _dragging = false);
+    if (!_canSend) return;
+    final items = details.files;
+    final files = items.where((item) => item is! DropItemDirectory).toList();
+    if (files.length < items.length) _toast(context.l10n.foldersNotSupported);
+    if (Platform.isMacOS) {
+      // 沙盒中拖入的文件通过 bookmark 保持访问，直到逐个发送完成。
+      for (final item in files) {
+        final bookmark = item.extraAppleBookmark;
+        if (bookmark != null && bookmark.isNotEmpty) {
+          await DesktopDrop.instance.startAccessingSecurityScopedResource(
+            bookmark: bookmark,
+          );
+        }
+      }
+    }
+    try {
+      await _sendFiles([
+        for (final item in files)
+          _PendingFile(item.name, item.length, item.openRead),
+      ]);
+    } finally {
+      if (Platform.isMacOS) {
+        for (final item in files) {
+          final bookmark = item.extraAppleBookmark;
+          if (bookmark != null && bookmark.isNotEmpty) {
+            await DesktopDrop.instance.stopAccessingSecurityScopedResource(
+              bookmark: bookmark,
+            );
+          }
+        }
+      }
+    }
+  }
+
+  /// 输入框粘贴：剪贴板里有文件或截图时确认后发送，返回 false 则按文字粘贴。
+  Future<bool> _pasteFiles() async {
+    if (!_canSend) return false;
+    final paths = await NativeFiles.clipboardFiles();
+    if (paths.isEmpty || !mounted) return false;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        final l = context.l10n;
+        final names = paths.map(p.basename).toList();
+        const shown = 5;
+        return AlertDialog(
+          title: Text(l.sendFilesTitle(names.length)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final name in names.take(shown))
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
+                    children: [
+                      Icon(
+                        LucideIcons.file,
+                        size: 18,
+                        color: AppColors.of(context).primary,
+                      ),
+                      const SizedBox(width: 10),
+                      Flexible(
+                        child: Text(name, overflow: TextOverflow.ellipsis),
+                      ),
+                    ],
+                  ),
+                ),
+              if (names.length > shown)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    l.moreFiles(names.length - shown),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+            ),
+            FilledButton(
+              autofocus: true,
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(l.send),
+            ),
+          ],
+        );
+      },
+    );
+    if (confirmed == true) {
+      await _sendFiles(paths.map(_pathFile).toList());
+    }
+    if (mounted) _inputFocus.requestFocus();
+    // 剪贴板是文件时不再粘贴文件名文本，取消也一样。
+    return true;
   }
 
   Future<void> _openFile(FileMeta file) async {
@@ -236,6 +374,45 @@ class _ChatPageState extends State<ChatPage> {
     } catch (e) {
       _toast(strings.shareFailed(strings.diagnostic(_describe(e))));
     }
+  }
+
+  Future<void> _copyFile(FileMeta file) async {
+    final strings = context.l10n;
+    try {
+      final path = await session.ensureLocal(file);
+      await NativeFiles.copyFiles([path]);
+      _toast(strings.fileCopied);
+    } catch (e) {
+      _toast(strings.copyFailed(strings.diagnostic(describeFileError(e))));
+    }
+  }
+
+  Future<void> _revealFile(FileMeta file) async {
+    final strings = context.l10n;
+    try {
+      final path = await session.ensureLocal(file);
+      await NativeFiles.reveal(path);
+    } catch (e) {
+      _toast(strings.openFailed(strings.diagnostic(describeFileError(e))));
+    }
+  }
+
+  void _toggleFiles(ChatSession s) {
+    if (MediaQuery.sizeOf(context).width >= _sidePanelWidth) {
+      setState(() => _showFiles = !_showFiles);
+      return;
+    }
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (sheet) => SessionFiles(
+        session: s,
+        actions: _fileActions,
+        onClose: () => Navigator.of(sheet).pop(),
+      ),
+    );
   }
 
   Future<void> _copyText(String text) async {
@@ -277,9 +454,7 @@ class _ChatPageState extends State<ChatPage> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  static String _describe(Object e) => e is StateError
-      ? e.message
-      : e.toString().replaceFirst(RegExp(r'^\w+Exception: '), '');
+  static String _describe(Object e) => describeFileError(e);
 
   // ---------------------------------------------------------------------------
   // 界面
@@ -291,6 +466,8 @@ class _ChatPageState extends State<ChatPage> {
       builder: (context, _) {
         final s = session;
         final host = s is HostSession ? s : null;
+        final sidePanel =
+            _showFiles && MediaQuery.sizeOf(context).width >= _sidePanelWidth;
         final inviting =
             host != null &&
             (_showInvite ||
@@ -361,17 +538,8 @@ class _ChatPageState extends State<ChatPage> {
                 IconButton(
                   icon: const Icon(LucideIcons.folder, size: 21),
                   tooltip: context.l10n.sessionFiles,
-                  onPressed: () => showModalBottomSheet<void>(
-                    context: context,
-                    showDragHandle: true,
-                    useSafeArea: true,
-                    isScrollControlled: true,
-                    builder: (_) => SessionFiles(
-                      session: s,
-                      onOpen: _openFile,
-                      onShare: _shareFile,
-                    ),
-                  ),
+                  isSelected: sidePanel,
+                  onPressed: () => _toggleFiles(s),
                 ),
                 if (host != null)
                   IconButton(
@@ -388,64 +556,131 @@ class _ChatPageState extends State<ChatPage> {
                       });
                     },
                   ),
+                const SettingsButton(),
+                const SizedBox(width: 4),
               ],
             ),
             body: Column(
               children: [
                 _StatusBanner(session: s),
                 Expanded(
-                  child: WorkspaceBackground(
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 880),
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            Visibility(
-                              visible: !inviting,
-                              maintainState: true,
-                              child: AnimatedSwitcher(
-                                duration: AppMotion.durationOf(context),
-                                switchInCurve: AppMotion.curve,
-                                switchOutCurve: AppMotion.curve,
-                                child: KeyedSubtree(
-                                  key: ValueKey(_bodyStateKey(s)),
-                                  child: _buildBody(s),
-                                ),
-                              ),
-                            ),
-                            if (inviting) _InvitePanel(session: host),
-                            if (!inviting && s.messages.isNotEmpty)
-                              Positioned(
-                                bottom: 10,
-                                right: 18,
-                                child: ValueListenableBuilder<bool>(
-                                  valueListenable: _showLatest,
-                                  builder: (context, visible, _) => visible
-                                      ? IconButton.filled(
-                                          tooltip: context.l10n.latestMessages,
-                                          icon: const Icon(
-                                            LucideIcons.arrowDown,
-                                            size: 20,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: DropTarget(
+                          enable: NativeFiles.supported && _canSend,
+                          onDragEntered: (_) =>
+                              setState(() => _dragging = true),
+                          onDragExited: (_) =>
+                              setState(() => _dragging = false),
+                          onDragDone: _onDrop,
+                          child: Stack(
+                            children: [
+                              Column(
+                                children: [
+                                  Expanded(
+                                    child: WorkspaceBackground(
+                                      child: Center(
+                                        child: ConstrainedBox(
+                                          constraints: const BoxConstraints(
+                                            maxWidth: 880,
                                           ),
-                                          onPressed: () =>
-                                              _scrollToBottom(jump: true),
-                                        )
-                                      : const SizedBox.shrink(),
-                                ),
+                                          child: Stack(
+                                            fit: StackFit.expand,
+                                            children: [
+                                              Visibility(
+                                                visible: !inviting,
+                                                maintainState: true,
+                                                child: AnimatedSwitcher(
+                                                  duration:
+                                                      AppMotion.durationOf(
+                                                        context,
+                                                      ),
+                                                  switchInCurve:
+                                                      AppMotion.curve,
+                                                  switchOutCurve:
+                                                      AppMotion.curve,
+                                                  child: KeyedSubtree(
+                                                    key: ValueKey(
+                                                      _bodyStateKey(s),
+                                                    ),
+                                                    child: _buildBody(s),
+                                                  ),
+                                                ),
+                                              ),
+                                              if (inviting)
+                                                _InvitePanel(session: host),
+                                              if (!inviting &&
+                                                  s.messages.isNotEmpty)
+                                                Positioned(
+                                                  bottom: 10,
+                                                  right: 18,
+                                                  child: ValueListenableBuilder<bool>(
+                                                    valueListenable:
+                                                        _showLatest,
+                                                    builder:
+                                                        (
+                                                          context,
+                                                          visible,
+                                                          _,
+                                                        ) => visible
+                                                        ? IconButton.filled(
+                                                            tooltip: context
+                                                                .l10n
+                                                                .latestMessages,
+                                                            icon: const Icon(
+                                                              LucideIcons
+                                                                  .arrowDown,
+                                                              size: 20,
+                                                            ),
+                                                            onPressed: () =>
+                                                                _scrollToBottom(
+                                                                  jump: true,
+                                                                ),
+                                                          )
+                                                        : const SizedBox.shrink(),
+                                                  ),
+                                                ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  _Composer(
+                                    controller: _input,
+                                    focusNode: _inputFocus,
+                                    enabled: _canSend,
+                                    onSend: _sendText,
+                                    onAttach: _pickAndSendFiles,
+                                    onPasteFiles: _pasteFiles,
+                                  ),
+                                ],
                               ),
-                          ],
+                              if (_dragging)
+                                const Positioned.fill(child: _DropOverlay()),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
+                      if (sidePanel) ...[
+                        VerticalDivider(
+                          width: 1,
+                          color: AppColors.of(context).divider,
+                        ),
+                        SizedBox(
+                          width: 340,
+                          child: SessionFiles(
+                            session: s,
+                            actions: _fileActions,
+                            embedded: true,
+                            onClose: () => setState(() => _showFiles = false),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
-                ),
-                _Composer(
-                  controller: _input,
-                  focusNode: _inputFocus,
-                  enabled: _canSend,
-                  onSend: _sendText,
-                  onAttach: _pickAndSendFiles,
                 ),
               ],
             ),
@@ -511,7 +746,11 @@ class _ChatPageState extends State<ChatPage> {
         title: _canSend
             ? context.l10n.startSharing
             : context.l10n.preparingSession,
-        detail: _canSend ? context.l10n.sharingHint : null,
+        detail: _canSend
+            ? (NativeFiles.supported
+                  ? '${context.l10n.sharingHint}\n${context.l10n.composerShortcutHint}'
+                  : context.l10n.sharingHint)
+            : null,
         action: _canSend
             ? FilledButton.icon(
                 onPressed: _pickAndSendFiles,
@@ -574,8 +813,7 @@ class _ChatPageState extends State<ChatPage> {
                 message: message,
                 isSelf: message.sender.id == s.self.id,
                 session: s,
-                onOpenFile: _openFile,
-                onShareFile: _shareFile,
+                fileActions: _fileActions,
                 onCopyText: _copyText,
               ),
             ),
@@ -676,6 +914,7 @@ class _Composer extends StatelessWidget {
     required this.enabled,
     required this.onSend,
     required this.onAttach,
+    required this.onPasteFiles,
   });
 
   final TextEditingController controller;
@@ -683,6 +922,9 @@ class _Composer extends StatelessWidget {
   final bool enabled;
   final VoidCallback onSend;
   final VoidCallback onAttach;
+
+  /// 剪贴板里有文件时接管粘贴并返回 true；否则按普通文字粘贴。
+  final Future<bool> Function() onPasteFiles;
 
   @override
   Widget build(BuildContext context) {
@@ -746,25 +988,32 @@ class _Composer extends StatelessWidget {
                               onSend();
                               return KeyEventResult.handled;
                             },
-                            child: TextField(
-                              controller: controller,
-                              focusNode: focusNode,
-                              enabled: enabled,
-                              minLines: 1,
-                              maxLines: 5,
-                              textInputAction: TextInputAction.newline,
-                              decoration: InputDecoration(
-                                hintText: enabled
-                                    ? context.l10n.messageHint
-                                    : context.l10n.connectBeforeSending,
-                                filled: false,
-                                border: InputBorder.none,
-                                enabledBorder: InputBorder.none,
-                                focusedBorder: InputBorder.none,
-                                disabledBorder: InputBorder.none,
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 12,
+                            child: Actions(
+                              actions: {
+                                PasteTextIntent: _PasteFilesAction(
+                                  onPasteFiles,
+                                ),
+                              },
+                              child: TextField(
+                                controller: controller,
+                                focusNode: focusNode,
+                                enabled: enabled,
+                                minLines: 1,
+                                maxLines: 5,
+                                textInputAction: TextInputAction.newline,
+                                decoration: InputDecoration(
+                                  hintText: enabled
+                                      ? context.l10n.messageHint
+                                      : context.l10n.connectBeforeSending,
+                                  filled: false,
+                                  border: InputBorder.none,
+                                  enabledBorder: InputBorder.none,
+                                  focusedBorder: InputBorder.none,
+                                  disabledBorder: InputBorder.none,
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 12,
+                                  ),
                                 ),
                               ),
                             ),
@@ -942,4 +1191,82 @@ class _InvitePanel extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// 选择、拖入或粘贴得到的待发送文件。
+class _PendingFile {
+  const _PendingFile(this.name, this.size, this.openRead);
+
+  final String name;
+  final Future<int> Function() size;
+  final Stream<List<int>> Function() openRead;
+}
+
+/// 覆盖输入框的粘贴：先尝试发送剪贴板中的文件，没有文件再执行默认文字粘贴。
+class _PasteFilesAction extends Action<PasteTextIntent> {
+  _PasteFilesAction(this.onPasteFiles);
+
+  final Future<bool> Function() onPasteFiles;
+
+  @override
+  Object? invoke(PasteTextIntent intent) {
+    // callingAction 只在本次调用期间有效，异步检查前先保存。
+    final fallback = callingAction;
+    unawaited(() async {
+      if (!await onPasteFiles()) fallback?.invoke(intent);
+    }());
+    return null;
+  }
+}
+
+/// 拖入文件时覆盖消息区和输入栏的提示层。
+class _DropOverlay extends StatelessWidget {
+  const _DropOverlay();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return IgnorePointer(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: colors.background.withValues(alpha: .92),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: colors.primary, width: 2),
+          ),
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 64,
+                  height: 64,
+                  decoration: BoxDecoration(
+                    color: colors.selfBubble,
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: Icon(
+                    LucideIcons.fileUp,
+                    size: 32,
+                    color: colors.primary,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  context.l10n.dropFilesToSend,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  context.l10n.dropFilesDetail,
+                  style: TextStyle(color: colors.textSecondary),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

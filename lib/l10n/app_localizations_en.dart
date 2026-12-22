@@ -515,4 +515,158 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get orDivider => 'or';
+
+  @override
+  String get settingsGeneral => 'General';
+
+  @override
+  String get settingsAppearance => 'Appearance';
+
+  @override
+  String get settingsFiles => 'Files';
+
+  @override
+  String get settingsUpdates => 'Updates';
+
+  @override
+  String get deviceNameSaved =>
+      'Saved. The new name applies the next time you start or join a session.';
+
+  @override
+  String get deviceNameDetail =>
+      'Shown to other devices in sessions and nearby lists.';
+
+  @override
+  String get themeDetail => 'Follow the system or keep a fixed appearance.';
+
+  @override
+  String get languageDetail => 'Language used by the app interface.';
+
+  @override
+  String get downloadLocation => 'Download location';
+
+  @override
+  String get downloadLocationDetail =>
+      'Files received from other devices are saved here.';
+
+  @override
+  String get downloadLocationDefault => 'Default';
+
+  @override
+  String get changeFolder => 'Change…';
+
+  @override
+  String get useDefaultFolder => 'Use Downloads';
+
+  @override
+  String get chooseDownloadFolder => 'Choose download folder';
+
+  @override
+  String get downloadFolderChanged => 'New files will be saved to this folder.';
+
+  @override
+  String downloadFolderUnavailable(String value0) {
+    return 'Can\'t use this folder: $value0';
+  }
+
+  @override
+  String get showInFinder => 'Show in Finder';
+
+  @override
+  String get showInExplorer => 'Show in File Explorer';
+
+  @override
+  String get openInFinder => 'Open in Finder';
+
+  @override
+  String get openInExplorer => 'Open in File Explorer';
+
+  @override
+  String currentVersion(String value0) {
+    return 'Version $value0';
+  }
+
+  @override
+  String get checkForUpdates => 'Check for Updates';
+
+  @override
+  String updateToVersion(String value0) {
+    return 'Update to v$value0';
+  }
+
+  @override
+  String get updateAvailable => 'A new version is available';
+
+  @override
+  String get autoDownloadUpdates => 'Download updates automatically';
+
+  @override
+  String get autoInstallOnQuit => 'Download automatically and install on quit';
+
+  @override
+  String get open => 'Open';
+
+  @override
+  String get copyFile => 'Copy';
+
+  @override
+  String get fileCopied => 'File copied';
+
+  @override
+  String copyFailed(String value0) {
+    return 'Failed to copy: $value0';
+  }
+
+  @override
+  String get copyAllText => 'Copy All';
+
+  @override
+  String savedFile(String value0) {
+    return '$value0 · Saved';
+  }
+
+  @override
+  String fileDownloadHint(String value0) {
+    return '$value0 · Click to download';
+  }
+
+  @override
+  String get dropFilesToSend => 'Drop files to send';
+
+  @override
+  String get dropFilesDetail =>
+      'Files are sent one by one to everyone in this session.';
+
+  @override
+  String get foldersNotSupported =>
+      'Folders can\'t be sent. Compress them first.';
+
+  @override
+  String sendFilesTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Send $count files?',
+      one: 'Send this file?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String moreFiles(int value0) {
+    return 'and $value0 more';
+  }
+
+  @override
+  String get closeFilesPanel => 'Close files panel';
+
+  @override
+  String get composerShortcutHint =>
+      'Enter to send · Shift+Enter for a new line · Paste or drop files to send';
+
+  @override
+  String get recentSessions => 'Recent sessions';
+
+  @override
+  String get noRecentSessions => 'No recent sessions';
 }

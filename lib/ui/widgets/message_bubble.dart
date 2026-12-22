@@ -8,17 +8,19 @@ import '../../core/models/peer.dart';
 import '../../core/session/chat_session.dart';
 import '../../l10n/ui_strings.dart';
 import '../format.dart';
+import '../../storage/native_files.dart';
 import '../theme.dart';
+import 'file_actions.dart';
 
-/// 聊天气泡：文字消息可长按复制；文件消息点击打开、菜单分享。
+/// 聊天气泡：文字消息可长按 / 右键复制；文件消息点击打开，右键（移动端长按）
+/// 弹出打开、复制、在 Finder 中显示与分享。
 class MessageBubble extends StatelessWidget {
   const MessageBubble({
     super.key,
     required this.message,
     required this.isSelf,
     required this.session,
-    required this.onOpenFile,
-    required this.onShareFile,
+    required this.fileActions,
     required this.onCopyText,
     this.showSender = true,
   });
@@ -27,8 +29,7 @@ class MessageBubble extends StatelessWidget {
   final ChatMessage message;
   final bool isSelf;
   final ChatSession session;
-  final void Function(FileMeta file) onOpenFile;
-  final void Function(FileMeta file) onShareFile;
+  final FileActions fileActions;
   final void Function(String text) onCopyText;
 
   @override
@@ -68,8 +69,7 @@ class MessageBubble extends StatelessWidget {
                       file: message.file!,
                       isSelf: isSelf,
                       session: session,
-                      onOpen: onOpenFile,
-                      onShare: onShareFile,
+                      actions: fileActions,
                     )
                   : _TextBubble(
                       text: message.text ?? '',
@@ -131,6 +131,21 @@ class _TextBubble extends StatelessWidget {
         height: 1.6,
         color: AppColors.of(context).textPrimary,
       ),
+      // 右键菜单在系统的复制 / 全选之外增加「复制全文」。
+      contextMenuBuilder: (context, state) =>
+          AdaptiveTextSelectionToolbar.buttonItems(
+            anchors: state.contextMenuAnchors,
+            buttonItems: [
+              ...state.contextMenuButtonItems,
+              ContextMenuButtonItem(
+                label: context.l10n.copyAllText,
+                onPressed: () {
+                  ContextMenuController.removeAny();
+                  onCopy(text);
+                },
+              ),
+            ],
+          ),
     );
     return GestureDetector(
       onLongPress: () => onCopy(text),
@@ -143,109 +158,164 @@ class _TextBubble extends StatelessWidget {
   }
 }
 
-class _FileBubble extends StatelessWidget {
+class _FileBubble extends StatefulWidget {
   const _FileBubble({
     required this.file,
     required this.isSelf,
     required this.session,
-    required this.onOpen,
-    required this.onShare,
+    required this.actions,
   });
 
   final FileMeta file;
   final bool isSelf;
   final ChatSession session;
-  final void Function(FileMeta file) onOpen;
-  final void Function(FileMeta file) onShare;
+  final FileActions actions;
+
+  @override
+  State<_FileBubble> createState() => _FileBubbleState();
+}
+
+class _FileBubbleState extends State<_FileBubble> {
+  /// 本地路径缓存：首次构建与下载结束时刷新，避免每次重建都访问磁盘。
+  late Future<String?> _local = widget.session.localPathFor(widget.file);
+  bool _downloading = false;
+
+  @override
+  void didUpdateWidget(_FileBubble oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final downloading = widget.session.downloads.containsKey(widget.file.id);
+    if (oldWidget.file.id != widget.file.id ||
+        !identical(oldWidget.session, widget.session) ||
+        (_downloading && !downloading)) {
+      _local = widget.session.localPathFor(widget.file);
+    }
+    _downloading = downloading;
+  }
 
   @override
   Widget build(BuildContext context) {
-    final progress = session.downloads[file.id];
-    final fg = AppColors.of(context).textPrimary;
-    final sub = AppColors.of(context).textSecondary;
-    return Semantics(
-      button: true,
-      label: context.l10n.fileAccessibility(
-        (file.name).toString(),
-        (formatBytes(file.size)).toString(),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: _bubbleRadius(isSelf),
-          onTap: progress == null ? () => onOpen(file) : null,
-          child: Ink(
-            width: 326,
-            decoration: _bubbleDecoration(context, isSelf, filled: false),
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (file.isImage) _ImagePreview(file: file, session: session),
-                Row(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: AppColors.of(context).selfBubble,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Icon(
-                        _iconFor(file),
-                        color: AppColors.of(context).primary,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+    final file = widget.file;
+    final isSelf = widget.isSelf;
+    final actions = widget.actions;
+    final progress = widget.session.downloads[file.id];
+    _downloading = progress != null;
+    final colors = AppColors.of(context);
+    final fg = colors.textPrimary;
+    final sub = colors.textSecondary;
+    final desktop = NativeFiles.supported;
+    return FutureBuilder<String?>(
+      future: _local,
+      builder: (context, snapshot) {
+        final path = snapshot.data;
+        final saved = path != null;
+        final l = context.l10n;
+        final size = formatBytes(file.size);
+        final String status;
+        if (progress != null) {
+          status = l.downloadProgress((progress * 100).toStringAsFixed(0));
+        } else if (saved && !widget.session.isHost) {
+          status = l.savedFile(size);
+        } else if (!saved && !widget.session.isHost) {
+          status = l.fileDownloadHint(size);
+        } else {
+          status = l.fileOpenHint(size);
+        }
+        return Semantics(
+          button: true,
+          label: l.fileAccessibility(file.name, size),
+          child: FileMenuRegion(
+            file: file,
+            actions: actions,
+            enabled: progress == null,
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: _bubbleRadius(isSelf),
+                onTap: progress == null ? () => actions.open(file) : null,
+                child: Ink(
+                  width: 326,
+                  decoration: _bubbleDecoration(context, isSelf, filled: false),
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (file.isImage && path != null)
+                        _ImagePreview(file: file, path: path),
+                      Row(
                         children: [
-                          Text(
-                            file.name,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: fg,
-                              fontWeight: FontWeight.w600,
+                          Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              color: colors.selfBubble,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Icon(_iconFor(file), color: colors.primary),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  file.name,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: fg,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  status,
+                                  style: TextStyle(color: sub, fontSize: 12),
+                                ),
+                              ],
                             ),
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            progress == null
-                                ? context.l10n.fileOpenHint(
-                                    (formatBytes(file.size)).toString(),
-                                  )
-                                : context.l10n.downloadProgress(
-                                    ((progress * 100).toStringAsFixed(
-                                      0,
-                                    )).toString(),
-                                  ),
-                            style: TextStyle(color: sub, fontSize: 12),
-                          ),
+                          if (desktop && saved)
+                            IconButton(
+                              tooltip: revealLabel(l),
+                              icon: Icon(
+                                LucideIcons.folderSearch,
+                                color: sub,
+                                size: 20,
+                              ),
+                              onPressed: progress == null
+                                  ? () => actions.reveal(file)
+                                  : null,
+                            )
+                          else
+                            IconButton(
+                              tooltip: l.share,
+                              icon: Icon(
+                                LucideIcons.share2,
+                                color: sub,
+                                size: 20,
+                              ),
+                              onPressed: progress == null
+                                  ? () => actions.share(file)
+                                  : null,
+                            ),
                         ],
                       ),
-                    ),
-                    IconButton(
-                      tooltip: context.l10n.share,
-                      icon: Icon(LucideIcons.share2, color: sub, size: 20),
-                      onPressed: progress == null ? () => onShare(file) : null,
-                    ),
-                  ],
-                ),
-                if (progress != null) ...[
-                  const SizedBox(height: 8),
-                  LinearProgressIndicator(
-                    value: progress,
-                    borderRadius: BorderRadius.circular(2),
+                      if (progress != null) ...[
+                        const SizedBox(height: 8),
+                        LinearProgressIndicator(
+                          value: progress,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ],
+                    ],
                   ),
-                ],
-              ],
+                ),
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
@@ -265,37 +335,28 @@ class _FileBubble extends StatelessWidget {
 
 /// 图片已在本地时显示缩略图（主机始终在本地，客户端下载后显示）。
 class _ImagePreview extends StatelessWidget {
-  const _ImagePreview({required this.file, required this.session});
+  const _ImagePreview({required this.file, required this.path});
 
   final FileMeta file;
-  final ChatSession session;
+  final String path;
 
   @override
-  Widget build(BuildContext context) {
-    return FutureBuilder<String?>(
-      future: session.localPathFor(file),
-      builder: (context, snapshot) {
-        final path = snapshot.data;
-        if (path == null) return const SizedBox.shrink();
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(10),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 220),
-              child: Image.file(
-                File(path),
-                fit: BoxFit.cover,
-                cacheWidth: 600,
-                semanticLabel: file.name,
-                errorBuilder: (_, _, _) => const SizedBox.shrink(),
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(10),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxHeight: 220),
+        child: Image.file(
+          File(path),
+          fit: BoxFit.cover,
+          cacheWidth: 600,
+          semanticLabel: file.name,
+          errorBuilder: (_, _, _) => const SizedBox.shrink(),
+        ),
+      ),
+    ),
+  );
 }
 
 /// 发送中的文件气泡（右侧）。
